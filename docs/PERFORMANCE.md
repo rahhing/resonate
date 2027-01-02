@@ -3,6 +3,19 @@
 Cost: work done more often, in more memory or on a thread it should not be on. Format and ordering
 are in [ROADMAP.md](ROADMAP.md).
 
+## Window
+
+- [S · 0.28.0] *Mix suggestions into the queue* reads every queued song's row on the window's thread:
+  `mix_suggestions_into_queue` (`explore.rs`) asks `track_of` for each, one or two SQLite reads for a row
+  not drawn yet, so a queue of thousands freezes the window. `queued_rows` on the background executor, as
+  the Queue pane reads its own, would do
+
+## Providers
+
+- [S · 0.28.0] The cover of an Apple Music playlist or album costs all its songs: `cover_url_for`
+  (`provider.rs`) reads it through `playlist` and `album`, which page to the end, so a playlist of 1,000
+  songs is ten requests for one picture. `playlist_first_page`, or the resource with no songs, holds it
+
 ## Later: Analysis
 
 - [S] `TruePeakMeter` multiplies out the phase at whole samples (weights of one tap of 1 and the rest 0, so the

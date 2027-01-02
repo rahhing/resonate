@@ -30,14 +30,14 @@ format). Complexity is what the work costs once it moves.
 ## Releases
 
 Versions are `MAJOR.MINOR.PATCH` with `-rcN` for candidates. A patch release carries fixes only; a
-minor or major release carries features. Each `MAJOR.MINOR` line has a `release/MAJOR.MINOR` branch
+minor or major release carries features, and fixes with them. Each `MAJOR.MINOR` line has a `release/MAJOR.MINOR` branch
 cut from `master`, and each release is a `vMAJOR.MINOR.PATCH[-rcN]` tag with a GitHub release
 (`.claude/rules/release.md`).
 
 | Target | Kind | Draws from |
 |---|---|---|
 | `0.27.1` | patch | [BUGS.md](BUGS.md), [PERFORMANCE.md](PERFORMANCE.md), [TESTING.md](TESTING.md) |
-| `0.28.0` | minor | [FEATURES.md](FEATURES.md) |
+| `0.28.0` | minor | [BUGS.md](BUGS.md), [FEATURES.md](FEATURES.md), [PERFORMANCE.md](PERFORMANCE.md), [TESTING.md](TESTING.md) |
 | `0.28.1` | patch | [BUGS.md](BUGS.md), [PERFORMANCE.md](PERFORMANCE.md), [TESTING.md](TESTING.md) |
 
 A fix found on a released line lands on `master` and is cherry-picked to its `release/` branch. A

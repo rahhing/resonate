@@ -5,7 +5,7 @@ packaging that need a decision. Format and ordering are in [ROADMAP.md](ROADMAP.
 
 ## The suites
 
-- [S · 0.28.1] The scenes exported for Android's previews are stale in a year other than the one they
+- [S · 0.28.0] The scenes exported for Android's previews are stale in a year other than the one they
   were written in (`the_scenes_exported_for_the_android_previews_are_what_the_scenes_load_to`): the
   lab stamps its songs as added now while Wrapped is read at a fixed moment, so *above CD quality* is
   counted in `long-titles` and `hebrew-rtl` from 1 January 2027 and was not before
