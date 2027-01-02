@@ -11,7 +11,7 @@ reach. Format and ordering are in [ROADMAP.md](ROADMAP.md).
 - [S] A station stops being given more songs once the player is started again: the queue is kept,
   the station it came from (`ServicesPane::station`, a phone's `Stations`) is not
 - [M] Nothing downloads through TorBox yet: `resonate-torbox` adds, follows, fetches and deletes
-  downloads and the settings hold its key, but no part of the app calls it
+  downloads and the settings link an account and keep its key, but no part of the app downloads with it
 
 ## Later: Equaliser and DSP extras
 

@@ -22,11 +22,13 @@ pub use crate::{
     adding::{Added, Adding, Source, Taking},
     download::{Download, DownloadId, File, FileId, Kind, State},
     error::{Error, Limit, Op, Result},
+    linking::{Approval, LinkCode, LinkedKey, Linking},
 };
 
 mod adding;
 mod download;
 mod error;
+mod linking;
 
 const HOSTED_API: &str = "https://api.torbox.app";
 const VERSION_ROUTE: &str = "/v1/api";

@@ -334,6 +334,99 @@ pub fn signs_in_to_jellyfin() -> Option<Arc<dyn resonate_ui::SignsInToJellyfin>>
 }
 
 #[cfg(all(feature = "ui", feature = "online"))]
+#[derive(Default)]
+struct TorboxLinks {
+    linking: resonate_torbox::Linking,
+    waiting: parking_lot::Mutex<std::collections::HashMap<String, resonate_torbox::LinkCode>>,
+}
+
+#[cfg(all(feature = "ui", feature = "online"))]
+fn torbox_refusal(error: &resonate_torbox::Error) -> resonate_ui::TorboxRefusal {
+    use resonate_torbox::Error as Refused;
+    use resonate_ui::TorboxRefusal;
+
+    match error {
+        Refused::LinkLapsed => TorboxRefusal::Lapsed,
+        Refused::Unreached { .. } | Refused::Redirected { .. } => TorboxRefusal::Unreached,
+        Refused::Refused { status, .. } if *status >= 500 => TorboxRefusal::Unreached,
+
+        Refused::KeyRefused { .. }
+        | Refused::PlanRefused { .. }
+        | Refused::LimitReached { .. }
+        | Refused::Refused { .. } => TorboxRefusal::Refused,
+
+        Refused::NoSuchDownload { .. }
+        | Refused::NoSuchFile { .. }
+        | Refused::NotCached
+        | Refused::NotAllowed
+        | Refused::TooLarge
+        | Refused::SourceUnread
+        | Refused::Unreadable { .. }
+        | Refused::LinkRefused => TorboxRefusal::Failed,
+    }
+}
+
+#[cfg(all(feature = "ui", feature = "online"))]
+impl resonate_ui::SignsInToTorbox for TorboxLinks {
+    fn begun(&self) -> std::result::Result<resonate_ui::TorboxCode, resonate_ui::TorboxRefusal> {
+        let begun = self.linking.begun().map_err(|error| {
+            tracing::warn!(%error, "TorBox gave no link code");
+            torbox_refusal(&error)
+        })?;
+        let shown = resonate_ui::TorboxCode {
+            code: begun.code.clone(),
+            address: begun.address.clone(),
+            page: begun.page.clone(),
+            lasts: begun.lasts,
+        };
+
+        let mut waiting = self.waiting.lock();
+
+        waiting.clear();
+        waiting.insert(begun.code.clone(), begun);
+        Ok(shown)
+    }
+
+    fn linked(
+        &self,
+        code: &str,
+        stopped: &std::sync::atomic::AtomicBool,
+    ) -> resonate_ui::TorboxLinked {
+        use std::sync::atomic::Ordering;
+
+        use resonate_ui::{TorboxLinked, TorboxRefusal};
+
+        let Some(begun) = self.waiting.lock().remove(code) else {
+            return TorboxLinked::Refused(TorboxRefusal::Failed);
+        };
+        match self
+            .linking
+            .linked(&begun, &|| stopped.load(Ordering::SeqCst))
+        {
+            Ok(Some(key)) => TorboxLinked::Linked {
+                key: key.into_string(),
+            },
+            Ok(None) => TorboxLinked::Stopped,
+
+            Err(error) => {
+                tracing::warn!(%error, "the TorBox link did not end linked");
+                TorboxLinked::Refused(torbox_refusal(&error))
+            }
+        }
+    }
+}
+
+#[cfg(all(feature = "ui", feature = "online"))]
+pub fn signs_in_to_torbox() -> Option<Arc<dyn resonate_ui::SignsInToTorbox>> {
+    Some(Arc::new(TorboxLinks::default()))
+}
+
+#[cfg(all(feature = "ui", not(feature = "online")))]
+pub fn signs_in_to_torbox() -> Option<Arc<dyn resonate_ui::SignsInToTorbox>> {
+    None
+}
+
+#[cfg(all(feature = "ui", feature = "online"))]
 pub fn signs_in_to_apple_music() -> Option<Arc<dyn resonate_ui::SignsInToAppleMusic>> {
     Some(Arc::new(crate::apple_music::FromTheWindow::default()))
 }

@@ -6733,6 +6733,7 @@ dependencies = [
  "resonate-subsonic",
  "resonate-sync",
  "resonate-tidal",
+ "resonate-torbox",
  "resonate-ui",
  "resonate-upnp",
  "resonate-vault",

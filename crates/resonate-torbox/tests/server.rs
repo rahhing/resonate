@@ -8,8 +8,8 @@ use std::{
 
 use parking_lot::Mutex;
 use resonate_torbox::{
-    Added, Adding, DownloadId, Error, FileId, Held, Kind, Limit, Op, Patience, Source, State,
-    Taking, Torbox, Validators,
+    Added, Adding, Approval, DownloadId, Error, FileId, Held, Kind, Limit, LinkCode, Linking, Op,
+    Patience, Source, State, Taking, Torbox, Validators,
 };
 
 const KEY: &str = "key-1";
@@ -626,4 +626,159 @@ fn neither_the_key_nor_a_link_nor_what_is_added_is_printed() {
     assert!(!printed.contains(KEY));
     assert!(!printed.contains(LINKED));
     assert!(!printed.contains("secret") && !printed.contains("sesame"));
+}
+
+const DEVICE_CODE: &str = "device-sesame";
+const LINK_START: &str = "/v1/api/user/auth/device/start";
+const LINK_TOKEN: &str = "/v1/api/user/auth/device/token";
+
+fn link_begun(interval: u64, expires_in: u64) -> Canned {
+    Canned::data(&format!(
+        r#"{{"device_code": "{DEVICE_CODE}", "code": "AB12CD", "interval": {interval},
+            "expires_in": {expires_in},
+            "verification_url": "https://torbox.app/link",
+            "verification_url_complete": "https://torbox.app/link?code=AB12CD",
+            "friendly_verification_url": "https://tor.box/link"}}"#
+    ))
+}
+
+fn begun_at(fake: &Fake) -> (Linking, LinkCode) {
+    let linking = Linking::at(&fake.url);
+    let code = linking.begun().expect("a link code");
+    (linking, code)
+}
+
+#[test]
+fn a_link_begins_with_a_code_an_address_and_the_page_to_open_in_the_apps_name() {
+    let fake = Fake::serving(|_, _| link_begun(1, 600));
+
+    let (_, code) = begun_at(&fake);
+    let asked = fake.heard_at(LINK_START);
+
+    assert_eq!(code.code, "AB12CD");
+    assert_eq!(code.page, "https://torbox.app/link?code=AB12CD");
+    assert_eq!(code.address, "tor.box/link");
+    assert_eq!(code.asked_every, Duration::from_secs(2));
+    assert_eq!(code.lasts, Duration::from_secs(600));
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].parameter("app"), Some("Resonate"));
+    assert_eq!(asked[0].authorization, None);
+    assert!(!format!("{code:?}").contains(DEVICE_CODE));
+}
+
+#[test]
+fn a_link_whose_page_is_not_torboxs_is_never_offered() {
+    let fake = Fake::serving(|_, _| {
+        Canned::data(
+            r#"{"device_code": "d", "code": "AB12CD", "interval": 5, "expires_in": 600,
+                "verification_url_complete": "https://elsewhere.example/link",
+                "friendly_verification_url": "https://tor.box/link"}"#,
+        )
+    });
+
+    let refused = Linking::at(&fake.url).begun().err();
+
+    assert!(matches!(
+        refused,
+        Some(Error::Unreadable { op: Op::LinkBegun })
+    ));
+}
+
+#[test]
+fn an_approval_is_asked_by_the_device_code_and_read_as_waiting_linked_or_lapsed() {
+    let answers = Arc::new(Mutex::new(vec![
+        Canned::refusal(404, "ITEM_NOT_FOUND"),
+        Canned::refusal(400, "DEVICE_CODE_USED"),
+        Canned::data(r#"{"access_token": " key-linked "}"#),
+        Canned::refusal(400, "DEVICE_CODE_NOT_USED"),
+    ]));
+    let fake = Fake::serving(move |asked, _| match asked.path.as_str() {
+        LINK_START => link_begun(5, 600),
+        _ => answers.lock().pop().expect("an answer left"),
+    });
+    let (linking, code) = begun_at(&fake);
+
+    let asked: Vec<_> = (0..4)
+        .map(|_| linking.asked(&code).expect("an answer"))
+        .collect();
+    let heard = fake.heard_at(LINK_TOKEN);
+
+    assert!(matches!(asked[0], Approval::Waiting));
+    assert!(
+        matches!(&asked[1], Approval::Linked(key) if key.clone().into_string() == "key-linked")
+    );
+    assert!(matches!(asked[2], Approval::Lapsed));
+    assert!(matches!(asked[3], Approval::Lapsed));
+    assert!(heard.iter().all(|asked| asked.method == "POST"
+        && asked.authorization.is_none()
+        && asked.said().contains(DEVICE_CODE)));
+}
+
+#[test]
+fn a_key_that_no_header_could_carry_is_no_link() {
+    let fake = Fake::serving(|asked, _| match asked.path.as_str() {
+        LINK_START => link_begun(5, 600),
+        _ => Canned::data(r#"{"access_token": "clé typed"}"#),
+    });
+    let (linking, code) = begun_at(&fake);
+
+    let refused = linking.asked(&code).err();
+
+    assert!(matches!(
+        refused,
+        Some(Error::Unreadable { op: Op::LinkAsked })
+    ));
+}
+
+#[test]
+fn a_link_is_awaited_through_a_failing_server_until_approved() {
+    let answers = Arc::new(Mutex::new(vec![
+        Canned::data(r#"{"access_token": "key-linked"}"#),
+        Canned::json(503, ""),
+    ]));
+    let fake = Fake::serving(move |asked, _| match asked.path.as_str() {
+        LINK_START => link_begun(0, 600),
+        _ => answers.lock().pop().expect("an answer left"),
+    });
+    let (linking, code) = begun_at(&fake);
+
+    let linked = linking.linked(&code, &|| false).expect("linked");
+
+    assert_eq!(
+        linked.map(|key| key.into_string()).as_deref(),
+        Some("key-linked")
+    );
+    assert_eq!(fake.heard_at(LINK_TOKEN).len(), 2);
+}
+
+#[test]
+fn a_link_stopped_or_lapsed_asks_nothing_more() {
+    let fake = Fake::serving(|asked, _| match asked.path.as_str() {
+        LINK_START => link_begun(5, 0),
+        _ => Canned::refusal(400, "DEVICE_CODE_NOT_USED"),
+    });
+    let (linking, code) = begun_at(&fake);
+
+    let stopped = linking.linked(&code, &|| true).expect("stopped");
+    let lapsed = linking.linked(&code, &|| false).err();
+
+    assert_eq!(stopped, None);
+    assert!(matches!(lapsed, Some(Error::LinkLapsed)));
+    assert!(fake.heard_at(LINK_TOKEN).is_empty());
+}
+
+#[test]
+fn a_refusal_while_a_link_is_awaited_ends_it() {
+    let fake = Fake::serving(|asked, _| match asked.path.as_str() {
+        LINK_START => link_begun(0, 600),
+        _ => Canned::refusal(403, "BAD_TOKEN"),
+    });
+    let (linking, code) = begun_at(&fake);
+
+    let refused = linking.linked(&code, &|| false).err();
+
+    assert!(matches!(
+        refused,
+        Some(Error::KeyRefused { op: Op::LinkAsked })
+    ));
 }

@@ -132,7 +132,7 @@ resonate-mobile      cdylib/staticlib: the phones' boundary (Kotlin and Swift) a
 resonate-bindgen     bin: host tool generating Kotlin and Swift from native metadata
 resonate-signin      bin: the YouTube Music sign-in window on wry (the only browser engine), writing a cookie jar; its library (no `window` feature) is the binary's
 resonate-server      bin: keeps sealed sync records and introduces devices, over resonate-sync's wire
-resonate-torbox      lib: a client of TorBox's download API, over resonate-fetch; nothing depends on it yet
+resonate-torbox      lib: a client of TorBox's download API and its account link, over resonate-fetch; reached by the binary alone, to link an account
 resonate-ui-lab      bin `ui-lab`: the window over a lab scene with live switches, `shoot` to a PNG in a hosted KWin, and `check` against the reference shots  [dev, `window`]
 xtask                bin: the checks, run as CI runs them (`cargo xtask`); reaches no workspace crate
 ```

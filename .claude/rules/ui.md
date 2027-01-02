@@ -403,6 +403,10 @@ Their particulars:
 - **Apple Music** (`views/settings/apple_music.rs`, `SignsInToAppleMusic`): the password is masked, untrimmed,
   stored in no setting and emptied once Apple takes it. A refusal that `leaves_the_code_standing` keeps the
   code step. *Sign out* clears the setting and deletes the session file.
+- **TorBox** (`views/settings/torbox.rs`, `SignsInToTorbox`) is linked, not keyed: *Link TorBox* asks a code,
+  opens TorBox's page and waits (*Stop* ends it), and the key it answers lands in field, global and file.
+  *Or use an API key* shows the key field in its place (`LinkingTorbox::by_key`), with a way back; a build
+  without the seam shows the field alone. Forgetting the account stops a link underway.
 - **Spotify** (`views/settings/spotify.rs`, `SignsInToSpotify`) is offered only with a client ID of the
   listener's; greyed and silent without one or with Online off. Signed in, `Library::follow_profile` follows
   or moves the account; signing out drops its rows.

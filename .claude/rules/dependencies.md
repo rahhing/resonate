@@ -125,7 +125,7 @@ line admits `resonate-words`. `cargo tree` is the authority.
 - **A provider crate** reaches core, the seam and (if networked) `resonate-fetch`. `resonate-dlna` reaches
   `resonate-upnp` instead, which already hand-writes SSDP, SOAP and DIDL-Lite; it is binary-only.
   Network providers take `ureq` and serde themselves and `-fetch` for shared plumbing, never `-online`.
-  `-fetch` is core, the seam, `ureq` and the certificate crates. Nothing depends on `-torbox`.
+  `-fetch` is core, the seam, `ureq` and the certificate crates. Only the binary reaches `-torbox`, under `online`, to link an account.
 - **`resonate-apple-music`** reaches `-core` and `-providers` only (no `-fetch`: its Apple roots, cookie
   jar and HTTP shim are its own). Apple's roots stand beside the public ones, never replace them.
   `resonate-apple-music` is reached by the binary behind `online` and by `resonate-mobile`.

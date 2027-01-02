@@ -225,8 +225,10 @@ and ordering are in [ROADMAP.md](ROADMAP.md).
 - [M · blocked: servers] Subsonic matches a recording id or ISRC but not the release-track id the
   inbox accepts: the API's `musicBrainzId` names the recording; nothing in a song names the release
   track
-- [S · blocked: a TorBox account] `resonate-torbox` is proved against a fake server alone: whether TorBox's
-  download hosts answer a `Range`, or redirect to a host the client then refuses, is not known
+- [S · blocked: a TorBox account] `resonate-torbox` downloads are proved against a fake server alone: whether
+  TorBox's download hosts answer a `Range`, or redirect to a host the client then refuses, is not known.
+  Linking an account was read from TorBox itself only as far as the code and the answer while it waits; the
+  answer once approved is the fake's
 
 ### Later: The vault
 

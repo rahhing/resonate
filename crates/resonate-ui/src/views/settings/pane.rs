@@ -15,6 +15,7 @@ use crate::{
             AppleMusicSigning, Armed, Capturing, Category, CheckingYoutubeMusic, Fitting,
             LastfmSigning, ListeningTest, Page, QuickConnecting, Setup, SigningIn,
             SigningInToYoutubeMusic, SpotifyState, Tending, sync::DRIVEN_ROWS_AT_FIRST,
+            torbox::LinkingTorbox,
         },
         slider::Rail,
     },
@@ -40,6 +41,7 @@ pub(crate) struct Accounts {
     pub(crate) jellyfin_quick: QuickConnecting,
     pub(crate) signing_in: SigningIn,
     pub(crate) apple_music: AppleMusicSigning,
+    pub(crate) torbox: LinkingTorbox,
     pub(crate) lastfm: LastfmSigning,
     pub(crate) _token_checked: Task<()>,
 }
@@ -129,6 +131,7 @@ impl SettingsPane {
                 jellyfin_quick: QuickConnecting::default(),
                 signing_in: SigningIn::default(),
                 apple_music: AppleMusicSigning::default(),
+                torbox: LinkingTorbox::default(),
                 lastfm: LastfmSigning::default(),
                 _token_checked: Task::ready(()),
             },

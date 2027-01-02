@@ -9804,6 +9804,116 @@ mod tests {
         assert_eq!(held(&mut driven), "");
     }
 
+    struct LinksTorboxOnce {
+        answer: crate::TorboxLinked,
+        awaited: parking_lot::Mutex<Vec<String>>,
+    }
+
+    impl crate::SignsInToTorbox for LinksTorboxOnce {
+        fn begun(&self) -> std::result::Result<crate::TorboxCode, crate::TorboxRefusal> {
+            Ok(crate::TorboxCode {
+                code: "AB12CD".to_owned(),
+                address: "tor.box/link".to_owned(),
+                page: "https://torbox.app/link?code=AB12CD".to_owned(),
+                lasts: Duration::from_secs(600),
+            })
+        }
+
+        fn linked(&self, code: &str, _: &AtomicBool) -> crate::TorboxLinked {
+            self.awaited.lock().push(code.to_owned());
+            self.answer.clone()
+        }
+    }
+
+    fn torbox_shown(
+        cx: &mut TestAppContext,
+        answer: crate::TorboxLinked,
+    ) -> (Driven, Arc<LinksTorboxOnce>) {
+        let links = Arc::new(LinksTorboxOnce {
+            answer,
+            awaited: parking_lot::Mutex::default(),
+        });
+        let mut driven = Driven::open(cx, catalog());
+        let signs_in = Arc::clone(&links);
+
+        driven.cx.update(|_, cx| {
+            cx.update_global::<ResonateApp, _>(move |global, _| {
+                global.online.enabled = true;
+                global.signs_in_to_torbox = Some(signs_in as Arc<dyn crate::SignsInToTorbox>);
+            });
+        });
+        driven.click("tab-settings");
+        driven.focus_on(|root, cx| root.settings_fields.read(cx).finding.clone());
+        driven.cx.simulate_input("torbox");
+        driven.settle();
+        (driven, links)
+    }
+
+    #[gpui::test]
+    fn a_torbox_account_approved_on_its_website_is_linked_by_its_key(cx: &mut TestAppContext) {
+        let (mut driven, links) = torbox_shown(
+            cx,
+            crate::TorboxLinked::Linked {
+                key: "key-linked".to_owned(),
+            },
+        );
+
+        driven.click("torbox-link");
+        driven.until(|_, cx| cx.global::<ResonateApp>().online.torbox_key == "key-linked");
+
+        assert_eq!(*links.awaited.lock(), ["AB12CD"]);
+        assert_eq!(
+            driven.read(|root, cx| root
+                .settings_fields
+                .read(cx)
+                .torbox
+                .read(cx)
+                .text()
+                .to_owned()),
+            "key-linked"
+        );
+    }
+
+    #[gpui::test]
+    fn a_torbox_code_that_lapsed_links_nothing(cx: &mut TestAppContext) {
+        let (mut driven, _) = torbox_shown(
+            cx,
+            crate::TorboxLinked::Refused(crate::TorboxRefusal::Lapsed),
+        );
+
+        driven.click("torbox-link");
+        driven.until_said(|said| said.contains("lapsed"));
+
+        assert_eq!(
+            driven.read(|_, cx| cx.global::<ResonateApp>().online.torbox_key.clone()),
+            ""
+        );
+    }
+
+    #[gpui::test]
+    fn an_api_key_is_the_other_way_to_torbox(cx: &mut TestAppContext) {
+        let (mut driven, links) = torbox_shown(cx, crate::TorboxLinked::Stopped);
+
+        driven.click("torbox-by-key");
+        driven.until_drawn("torbox-link-instead");
+        typed_into(
+            &mut driven,
+            |root, cx| root.settings_fields.read(cx).torbox.clone(),
+            "a-key",
+        );
+        driven.cx.simulate_keystrokes("enter");
+        driven.settle();
+
+        assert_eq!(
+            driven.read(|_, cx| cx.global::<ResonateApp>().online.torbox_key.clone()),
+            "a-key"
+        );
+        assert!(links.awaited.lock().is_empty());
+
+        driven.click("torbox-link-instead");
+        driven.until_drawn("torbox-link");
+    }
+
     fn jellyfin_shown(cx: &mut TestAppContext, signs_in: Arc<QuickConnectsOnce>) -> Driven {
         let library = Arc::new(Library::open_in_memory().expect("a catalog in memory"));
         let mut driven = Driven::open(cx, library);

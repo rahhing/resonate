@@ -15,6 +15,8 @@ pub enum Op {
     Link,
     Fetch,
     Delete,
+    LinkBegun,
+    LinkAsked,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,6 +52,8 @@ pub enum Error {
     Refused { op: Op, status: u16 },
     #[error("TorBox answered {op:?} in a way that does not read")]
     Unreadable { op: Op },
+    #[error("the TorBox link code lapsed before it was approved")]
+    LinkLapsed,
     #[error("TorBox named an address no download is taken from")]
     LinkRefused,
     #[error("TorBox redirected {op:?} where it is not followed")]

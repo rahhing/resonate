@@ -867,6 +867,48 @@ pub trait SignsInToAppleMusic: Send + Sync {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TorboxCode {
+    pub code: String,
+    pub address: String,
+    pub page: String,
+    pub lasts: Duration,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TorboxRefusal {
+    Unreached,
+    Refused,
+    Lapsed,
+    Failed,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub enum TorboxLinked {
+    Linked { key: String },
+    Stopped,
+    Refused(TorboxRefusal),
+}
+
+impl fmt::Debug for TorboxLinked {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Linked { .. } => f
+                .debug_struct(stringify!(Linked))
+                .field(stringify!(key), &"<withheld>")
+                .finish(),
+            Self::Stopped => f.write_str(stringify!(Stopped)),
+            Self::Refused(refusal) => f.debug_tuple(stringify!(Refused)).field(refusal).finish(),
+        }
+    }
+}
+
+pub trait SignsInToTorbox: Send + Sync {
+    fn begun(&self) -> std::result::Result<TorboxCode, TorboxRefusal>;
+
+    fn linked(&self, code: &str, stopped: &AtomicBool) -> TorboxLinked;
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum YoutubeMusicSignIn {
     SignedIn { cookies: String },
     Closed,

@@ -308,9 +308,12 @@ sidebar's heading; absent is open), `sidebar-width` (held to range) with `compac
   MCP logs, the window toasts), and the file is re-read before a sign-in where it moved, so another
   process's rotation is used, not overwritten. Spotify's is kept and re-read likewise.
 - `spotify-client-id` empty means Spotify is not offered. Last.fm needs key, secret and session.
-- `torbox-key` is stored but nothing reads it yet.
-- `explore` (on) gates Explore surfaces; `suggestion-algorithm` (`resonate`, `tidal`, `youtube-music`) is
-  whose picks they show (`library.md`).
+- `torbox-key` is written by linking TorBox in the window or typed; nothing downloads with it yet.
+- `explore` (on) gates Explore surfaces. `suggestion-order` and `suggestions-off` are a `Lineup` of whose
+  algorithms pick (`resonate`, `tidal`, `youtube-music`; Resonate alone as built, `library.md`), and
+  `home-order` with `home-off` one of Home's shelves (`HomeShelf`, every one shown as built). An order names
+  what it ranks first, the rest following as built; an unknown word is warned and passed over; the pane
+  removes a key equal to the built one.
 
 **Behaviour**
 

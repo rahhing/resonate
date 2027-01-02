@@ -656,8 +656,8 @@ touches no account, runs no `yt-dlp` and needs no switch. The phones do the same
 ## The TorBox download client
 
 `resonate-torbox` is a client of TorBox's download API for a feature not built yet. It fills no part of the
-seam, no crate depends on it, so its workspace dependency entry waits for its first caller. `Torbox::with(key)`
-takes `torbox-key`; it knows nothing of `online`, metering or cancel, which the caller checks. It blocks.
+seam; the binary reaches it (under `online`) only to link an account. `Torbox::with(key)` takes `torbox-key`; it
+knows nothing of `online` or metering, which the caller checks. It blocks.
 
 - `add` (magnet, torrent, NZB, web link; `Taking::CachedAlone`), `downloads`, `download`, `link_to`, `fetch`,
   `delete` (deleting the gone is done). `Added::Queued` carries only the hash.
@@ -670,3 +670,22 @@ takes `torbox-key`; it knows nothing of `online`, metering or cancel, which the 
   filesystem and check `is_infected`.
 - **Asked again only where nothing was done**: a rate limit on any request, a 503 on `GET` alone.
 - Proved against a fake from the OpenAPI document; no real key used.
+
+### Linking a TorBox account
+
+**The key is had by linking, and typing one is the other way** (`linking.rs`, TorBox's device flow, as Akaru
+links it): `Linking::begun` asks `user/auth/device/start` in Resonate's name with no key and answers a
+`LinkCode` (the short code, the address to type it at, the page to open, how often to ask, how long it
+lasts); `Linking::linked` posts the device code to `user/auth/device/token` every `asked_every` (at least
+`ASKED_EVERY_AT_LEAST`, doubled by `SLOWED_BY` on a rate limit) until the listener approves it, and the
+`access_token` it answers is the API key, stored as `torbox-key`.
+
+- `DEVICE_CODE_NOT_USED` is still waiting; `DEVICE_CODE_USED`, `ITEM_NOT_FOUND` or a 404 is `Approval::Lapsed`,
+  as is the code's own time running out (`Error::LinkLapsed`). A 5xx or an unreached server is asked again;
+  any other refusal ends the wait. A cancel is heard between `WAITED_IN_SLICES_OF` slices.
+- **The page opened is TorBox's over https or nothing** (`is_torboxs_page`: `torbox.app` or a subdomain, no
+  user-info or port), since the window opens it. A key no header could carry is `Unreadable`. `Debug`
+  withholds the device code and the key.
+- TorBox itself was asked for a code and for the answer while it waits; the approved answer is the fake's.
+- The window's seam is `SignsInToTorbox` (`ui.md`); the binary's `TorboxLinks` keeps the one `LinkCode`
+  begun, so the device code never reaches the window.

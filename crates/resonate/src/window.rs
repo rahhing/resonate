@@ -262,6 +262,7 @@ pub(crate) fn launch(cli: Cli, config: Config, library: Arc<Library>) -> Result<
             signs_in_to_youtube_music: providers::signs_in_to_youtube_music(),
             signs_in_to_jellyfin: providers::signs_in_to_jellyfin(),
             signs_in_to_apple_music: providers::signs_in_to_apple_music(),
+            signs_in_to_torbox: providers::signs_in_to_torbox(),
             corrections: Arc::new(online::corrections(&config, Some(Arc::clone(&library)))),
             bindings: setups.bindings_in_force(),
             measurers: equaliser::measured_by(&config),
