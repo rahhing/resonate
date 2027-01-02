@@ -431,7 +431,7 @@ dependencies = [
  "nom 7.1.3",
  "num-traits",
  "rusticata-macros",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "time",
 ]
 
@@ -2325,7 +2325,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "54f0d287c53ffd184d04d8677f590f4ac5379785529e5e08b1c8083acdd5c198"
 dependencies = [
  "memchr",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
 ]
 
 [[package]]
@@ -2874,7 +2874,7 @@ dependencies = [
  "hashbrown 0.16.1",
  "log",
  "presser",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "windows 0.62.2",
 ]
 
@@ -2934,7 +2934,7 @@ dependencies = [
  "spin 0.10.1",
  "strum",
  "taffy",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tiny-skia-path",
  "unicode-segmentation",
  "url",
@@ -3035,7 +3035,7 @@ dependencies = [
  "parking_lot 0.13.0",
  "pathfinder_geometry",
  "smallvec",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "zed-font-kit",
 ]
 
@@ -3456,7 +3456,7 @@ version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3c3084a94cf1be26110bc0355755ea0299db915cc230743c28ebe77c684d3fec"
 dependencies = [
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
 ]
 
 [[package]]
@@ -3473,7 +3473,7 @@ dependencies = [
  "ndarray",
  "parking_lot 0.12.5",
  "smallvec",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
 ]
 
 [[package]]
@@ -3484,7 +3484,7 @@ checksum = "78e008f6bf0222094cbe737c0a298171690b515bf68edb2346d77b111c3d5b35"
 dependencies = [
  "flate2",
  "hdf5-core",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
 ]
 
 [[package]]
@@ -4271,7 +4271,7 @@ dependencies = [
  "lcms",
  "linear-srgb",
  "once_cell",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "whereat",
  "zenjpeg",
  "zenmeta",
@@ -4452,7 +4452,7 @@ dependencies = [
  "derive_builder",
  "objc2-core-foundation",
  "objc2-io-kit",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "windows 0.62.2",
  "zbus 5.19.3",
 ]
@@ -4894,9 +4894,9 @@ dependencies = [
 
 [[package]]
 name = "mibz2"
-version = "0.5.42"
+version = "0.5.43"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cd9467045cb160509d0adcab2953367715be9bd65d70047c9ddf107520d053fc"
+checksum = "5c792b6d92d6b705e5cbde8636fd33ab5e73bfd538d95c8c7c4bf2777d1b1188"
 
 [[package]]
 name = "minimal-lexical"
@@ -4974,7 +4974,7 @@ dependencies = [
  "once_cell",
  "rustc-hash 1.1.0",
  "spirv",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "unicode-ident",
 ]
 
@@ -6327,7 +6327,7 @@ dependencies = [
  "rustc-hash 2.1.5",
  "rustls",
  "socket2",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tokio",
  "tracing",
  "web-time",
@@ -6349,7 +6349,7 @@ dependencies = [
  "rustls",
  "rustls-pki-types",
  "slab",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tinyvec",
  "tracing",
  "web-time",
@@ -6627,7 +6627,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "60dc65c0ff1a7ae1294b0c67b9f14baf70b644404010370171787bfac1038fc0"
 dependencies = [
  "libredox",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
 ]
 
 [[package]]
@@ -6743,7 +6743,7 @@ dependencies = [
  "rusqlite",
  "rustix",
  "signal-hook 0.4.7",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "toml_edit",
  "tracing",
  "tracing-subscriber",
@@ -6767,7 +6767,7 @@ dependencies = [
  "rustfft",
  "rusty-chromaprint",
  "smallvec",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
 ]
 
@@ -6787,7 +6787,7 @@ dependencies = [
  "objc2-media-player",
  "objc2-user-notifications",
  "parking_lot 0.13.0",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
 ]
 
@@ -6812,7 +6812,7 @@ dependencies = [
  "sha1",
  "sha2",
  "tempfile",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
  "ureq",
  "url",
@@ -6828,7 +6828,7 @@ dependencies = [
  "crossbeam-channel",
  "resonate-core",
  "rtrb",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
 ]
 
 [[package]]
@@ -6856,7 +6856,7 @@ dependencies = [
  "resonate-words-build",
  "rustls",
  "serde_json",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
 ]
 
@@ -6890,7 +6890,7 @@ dependencies = [
  "rustix",
  "symphonia",
  "symphonia-codec-wavpack",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
 ]
 
@@ -6908,7 +6908,7 @@ dependencies = [
  "resonate-words-build",
  "rustix",
  "same-file",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
  "unicode-normalization",
 ]
@@ -6942,7 +6942,7 @@ dependencies = [
  "rustix",
  "serde",
  "serde_json",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
 ]
 
@@ -6978,7 +6978,7 @@ dependencies = [
  "realfft",
  "resonate-core",
  "rustfft",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "wide 1.8.0",
 ]
 
@@ -7002,7 +7002,7 @@ dependencies = [
  "resonate-wasapi",
  "rtrb",
  "smallvec",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
 ]
 
@@ -7013,7 +7013,7 @@ dependencies = [
  "resonate-core",
  "resonate-words",
  "resonate-words-build",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
 ]
 
@@ -7028,7 +7028,7 @@ dependencies = [
  "resonate-providers",
  "rustls",
  "rustls-native-certs",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
  "ureq",
  "webpki-root-certs",
@@ -7071,7 +7071,7 @@ dependencies = [
  "resonate-codec",
  "resonate-core",
  "resonate-words",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
 ]
 
 [[package]]
@@ -7097,7 +7097,7 @@ dependencies = [
  "rustfft",
  "rustix",
  "smallvec",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
  "unicode-normalization",
 ]
@@ -7107,7 +7107,7 @@ name = "resonate-linux"
 version = "0.28.0"
 dependencies = [
  "libc",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
 ]
 
 [[package]]
@@ -7125,7 +7125,7 @@ dependencies = [
  "resonate-wasapi",
  "resonate-words",
  "resonate-words-build",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
  "wasapi",
  "windows-core 0.101.0",
@@ -7142,7 +7142,7 @@ dependencies = [
  "rustix",
  "serde",
  "serde-saphyr",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
 ]
 
@@ -7158,7 +7158,7 @@ dependencies = [
  "resonate-providers",
  "serde",
  "serde_json",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
 ]
 
@@ -7207,7 +7207,7 @@ dependencies = [
  "rusqlite",
  "rustix",
  "serde_json",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tokio",
  "tracing",
  "tracing-subscriber",
@@ -7246,7 +7246,7 @@ dependencies = [
  "resonate-words-build",
  "rustix",
  "sha2",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
  "windows 0.101.0",
  "zbus 6.12.0",
@@ -7265,7 +7265,7 @@ dependencies = [
  "rusqlite",
  "sha2",
  "tar",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
  "ureq",
  "zstd",
@@ -7292,7 +7292,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
  "tracing-subscriber",
  "ureq",
@@ -7312,7 +7312,7 @@ dependencies = [
  "rtrb",
  "rustix",
  "smallvec",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
 ]
 
@@ -7322,7 +7322,7 @@ version = "0.28.0"
 dependencies = [
  "parking_lot 0.13.0",
  "resonate-core",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
 ]
 
@@ -7348,7 +7348,7 @@ dependencies = [
  "rustls",
  "rustls-pki-types",
  "serde_json",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tokio",
  "tokio-rustls",
  "tokio-tungstenite",
@@ -7366,7 +7366,7 @@ dependencies = [
  "resonate-words",
  "resonate-words-build",
  "tao",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
  "tracing-subscriber",
  "wry",
@@ -7411,7 +7411,7 @@ dependencies = [
  "rustls-native-certs",
  "rustls-pki-types",
  "socket2",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tokio",
  "tokio-rustls",
  "tokio-tungstenite",
@@ -7446,7 +7446,7 @@ dependencies = [
  "resonate-providers",
  "serde",
  "serde_json",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
  "ureq",
  "uuid",
@@ -7478,7 +7478,7 @@ dependencies = [
  "resonate-words-build",
  "resvg",
  "smallvec",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
  "unicode-bidi",
  "unicode-segmentation",
@@ -7507,7 +7507,7 @@ dependencies = [
  "rustix",
  "smallvec",
  "socket2",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
  "tracing-subscriber",
  "typenum",
@@ -7532,7 +7532,7 @@ dependencies = [
  "resonate-words-build",
  "roxmltree",
  "socket2",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
 ]
 
@@ -7550,7 +7550,7 @@ dependencies = [
  "resonate-words",
  "resonate-words-build",
  "symphonia",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tracing",
  "zstd",
  "zune-core",
@@ -7577,7 +7577,7 @@ name = "resonate-win32"
 version = "0.28.0"
 dependencies = [
  "parking_lot 0.13.0",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "windows 0.101.0",
  "windows-core 0.101.0",
 ]
@@ -7602,7 +7602,7 @@ name = "resonate-words-build"
 version = "0.28.0"
 dependencies = [
  "fluent-syntax",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
 ]
 
 [[package]]
@@ -8849,7 +8849,7 @@ version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f37a6c354fd28fc9e322ed9bd47e3959576dad28c9d58ea1cf888cce1c7ccb36"
 dependencies = [
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "windows 0.62.2",
  "windows-version",
 ]
@@ -8906,11 +8906,11 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
-version = "2.0.31"
+version = "2.0.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57fbff919f794f6ba95147b59dae8081ef492bc1074df2c8b37ce353e448a76c"
+checksum = "9e8694ddce8283bcba300341399ee0ec1700ca7765170f9b03f85e5ec829a35c"
 dependencies = [
- "thiserror-impl 2.0.31",
+ "thiserror-impl 2.0.32",
 ]
 
 [[package]]
@@ -8926,9 +8926,9 @@ dependencies = [
 
 [[package]]
 name = "thiserror-impl"
-version = "2.0.31"
+version = "2.0.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "297f3dfdf5dc109245ee931890ac18b1c6f7402c64f9d30f011c9130f85afe1e"
+checksum = "dfb610aeb9fc84e5366be6490386efb0ea1525a3a194ddb143c6b2bfe6478a79"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -9271,7 +9271,7 @@ dependencies = [
  "log",
  "rand 0.10.5",
  "sha1",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
 ]
 
 [[package]]
@@ -9491,7 +9491,7 @@ dependencies = [
  "serde",
  "syn 2.0.119",
  "target-lexicon 0.13.6",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "toml 1.2.3+spec-1.1.0",
  "uniffi_meta",
 ]
@@ -9719,7 +9719,7 @@ dependencies = [
  "log",
  "num-integer",
  "pollster 0.4.0",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "windows-core 0.101.0",
 ]
 
@@ -10014,7 +10014,7 @@ version = "0.39.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b3a07132775117d6065853d9d1178157b8c90e228de47129d6bce2c7edebedfb"
 dependencies = [
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "windows 0.62.2",
  "windows-core 0.62.2",
 ]
@@ -10088,7 +10088,7 @@ dependencies = [
  "rustc-hash 1.1.0",
  "scopeguard",
  "smallvec",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "wgpu-core-deps-apple",
  "wgpu-core-deps-emscripten",
  "wgpu-core-deps-linux-android-bsd",
@@ -10187,7 +10187,7 @@ dependencies = [
  "scopeguard",
  "smallvec",
  "static_assertions",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "wasm-bindgen",
  "wayland-sys",
  "web-sys",
@@ -10288,7 +10288,7 @@ checksum = "fa53bcc701086da161e95fba7d4f0a6df52200c7f9f6b8b6af82a7f7af648639"
 dependencies = [
  "bitflags",
  "roxmltree",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "unicode-normalization",
 ]
 
@@ -10817,7 +10817,7 @@ dependencies = [
  "sha2",
  "soup3",
  "tao-macros",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "url",
  "webkit2gtk",
  "webkit2gtk-sys",
@@ -10851,7 +10851,7 @@ dependencies = [
  "oid-registry",
  "ring",
  "rusticata-macros",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "time",
 ]
 
@@ -10894,7 +10894,7 @@ name = "xtask"
 version = "0.28.0"
 dependencies = [
  "fs4",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
 ]
 
 [[package]]
@@ -11166,7 +11166,7 @@ dependencies = [
  "memchr",
  "rgb",
  "safe_unaligned_simd",
- "thiserror 2.0.31",
+ "thiserror 2.0.32",
  "tinyvec",
  "whereat",
  "zencodec",
@@ -11225,13 +11225,12 @@ dependencies = [
 
 [[package]]
 name = "zenyuv"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d223db1feb17c16d643934dbfc920af37ba226778c1442f3e333a2424198502a"
+checksum = "13e1542bbe43a7164e3acff402ba237478647fc9edf55d0ee72518d0974899a4"
 dependencies = [
  "archmage",
  "imgref",
- "libm",
  "magetypes",
  "safe_unaligned_simd",
  "whereat",

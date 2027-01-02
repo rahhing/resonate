@@ -2102,9 +2102,9 @@ dependencies = [
 
 [[package]]
 name = "mibz2"
-version = "0.5.42"
+version = "0.5.43"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cd9467045cb160509d0adcab2953367715be9bd65d70047c9ddf107520d053fc"
+checksum = "5c792b6d92d6b705e5cbde8636fd33ab5e73bfd538d95c8c7c4bf2777d1b1188"
 
 [[package]]
 name = "minimal-lexical"
@@ -4162,18 +4162,18 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
-version = "2.0.31"
+version = "2.0.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57fbff919f794f6ba95147b59dae8081ef492bc1074df2c8b37ce353e448a76c"
+checksum = "9e8694ddce8283bcba300341399ee0ec1700ca7765170f9b03f85e5ec829a35c"
 dependencies = [
  "thiserror-impl",
 ]
 
 [[package]]
 name = "thiserror-impl"
-version = "2.0.31"
+version = "2.0.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "297f3dfdf5dc109245ee931890ac18b1c6f7402c64f9d30f011c9130f85afe1e"
+checksum = "dfb610aeb9fc84e5366be6490386efb0ea1525a3a194ddb143c6b2bfe6478a79"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -5271,13 +5271,12 @@ dependencies = [
 
 [[package]]
 name = "zenyuv"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d223db1feb17c16d643934dbfc920af37ba226778c1442f3e333a2424198502a"
+checksum = "13e1542bbe43a7164e3acff402ba237478647fc9edf55d0ee72518d0974899a4"
 dependencies = [
  "archmage",
  "imgref",
- "libm",
  "magetypes",
  "safe_unaligned_simd",
  "whereat",
