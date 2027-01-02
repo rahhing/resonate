@@ -267,12 +267,15 @@ impl ServedBy {
             resonate_providers::Shelved::Album(album) => {
                 resonate_ui::ServedShelved::Album(self.album(album))
             }
+
             resonate_providers::Shelved::Artist(artist) => {
                 resonate_ui::ServedShelved::Artist(self.artist(artist))
             }
+
             resonate_providers::Shelved::Song(song) => {
                 resonate_ui::ServedShelved::Song(self.song(song))
             }
+
             resonate_providers::Shelved::Mix { mix, cover } => {
                 resonate_ui::ServedShelved::Mix(worn(mix, cover))
             }

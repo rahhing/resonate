@@ -186,6 +186,7 @@ impl ServerModel {
                         this.homes.standing = HomeStanding::Read(at);
                     }
                 }
+
                 cx.notify();
             });
         }));

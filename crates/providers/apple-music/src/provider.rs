@@ -333,6 +333,7 @@ impl AppleMusic {
         for (kind, ids) in &asked {
             match self.client.resources_by_ids(kind, ids) {
                 Ok(read) => found.extend(read),
+
                 Err(error) => {
                     tracing::warn!(%error, kind, "items on Apple Music's home could not be named");
                 }
