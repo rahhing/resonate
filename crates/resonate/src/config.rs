@@ -6,12 +6,13 @@ use std::{
 };
 
 use resonate_cast::Given;
+#[cfg(any(feature = "online", feature = "ui", test))]
+use resonate_core::Lineup;
 use resonate_core::{
     Accent, AppId, ArtistsDrawn, Balance, ChannelFold, ChannelSwap, HeadYaw, HomeShelf, Icon,
-    Lineup, Pictured, Polarity, Presence, RemoteTrust, ScrollbarMode, Shown, SidebarWidth,
-    SpeakerAngle, SpeakerElevation, Speakers, SpectrumBands, SpectrumFalls, SpectrumFloor,
-    SpectrumTilt, Speed, SpeedPitch, SuggestionAlgorithm, Switch, Switches, SyncedSongs, TextSize,
-    Theme, Trim, Volume,
+    Pictured, Polarity, Presence, RemoteTrust, ScrollbarMode, Shown, SidebarWidth, SpeakerAngle,
+    SpeakerElevation, Speakers, SpectrumBands, SpectrumFalls, SpectrumFloor, SpectrumTilt, Speed,
+    SpeedPitch, SuggestionAlgorithm, Switch, Switches, SyncedSongs, TextSize, Theme, Trim, Volume,
 };
 #[cfg(any(feature = "ui", test))]
 use resonate_core::{Appearance, Following};
@@ -655,6 +656,7 @@ impl Config {
         )
     }
 
+    #[cfg(any(feature = "ui", test))]
     pub fn home_shelves(&self) -> Lineup<HomeShelf> {
         Lineup::of(
             self.home_order.as_deref().unwrap_or_default(),

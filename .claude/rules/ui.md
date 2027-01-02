@@ -1028,6 +1028,8 @@ through `views/kit/reading.rs`, following `resonate_words::spoken`.
   dismiss (`dismiss_new_release`).
 - **Suggestion shelves by kind (`SuggestionKind::ALL`), cards as cover cells**, never boxed cards with buttons:
   marks show on hover over the art. Opening reads the search's first `PREVIEWED_AT_MOST` rows off the thread and
+  grows (`preview_further`). *Save* is `Library::save_query`; a card a playlist already fills greys. *Shuffle*
+  starts at a clock-picked row (no random crate).
 - **A service's own home stands on Home** (`views/served/shelves.rs`, `ServerModel::ask_for_the_home`,
   `serving/homes.rs`): after *New releases* and before the suggestions, every shelf of every service that
   `has_a_home` (Apple Music's Listen Now, `providers.md`), each a sideways strip of cover cells named by the
@@ -1038,8 +1040,6 @@ through `views/kit/reading.rs`, following `resonate_words::spoken`.
   after `A_FAILED_HOME_IS_ASKED_AGAIN_AFTER` or by *Try again*, *Refresh* on the first shelf, and forgotten
   when the services change. **A strip asks covers only near what it shows** (`SCREENFULS_OF_COVERS_ASKED`),
   since the served covers' cache holds entries, not a home's every cell; a scrolled strip redraws its view.
-  grows (`preview_further`). *Save* is `Library::save_query`; a card a playlist already fills greys. *Shuffle*
-  starts at a clock-picked row (no random crate).
 - **Mosaics are assembled when drawn** (`views/mosaic.rs`); missing tiles are neutral, never a gradient (the
   phones pair colours through `resonate_core::Accent::named_pair`). A lone frame draws its hairline as a child
   laid last, since `border_1` squared three corners.
@@ -1425,13 +1425,13 @@ Groups and pages with rules of their own:
 - **Music folders** (`Group::Folders`): each root a row, one the primary `music-folder` (a radio). With none,
   Tracks offers to set one.
 - **Filters**: music extensions as checkboxes, minimum length (unknown lengths excluded when positive), and
+  *Hidden* songs with *Show again* (no setting, so nothing to put back).
 - **Suggestions** is its own category (`views/settings/suggestions.rs`): *Explore* (the `explore` switch),
   *Picked by* (whose algorithms pick, `Group::PickedBy`, `Setting::SuggestionOrder` and
   `Setting::SuggestionsOff`) and *Home shelves* (`Group::HomeShelves`, `Setting::HomeOrder` and
   `Setting::HomeOff`). Both lists are drawn as the *Providers* list is: each row a grip, its place, name and
   what it means, and a switch; a row is dragged or moved by *Move up*/*Move down*, and each group's put-back
   restores both its keys. With every algorithm off Resonate still picks, and the group says so.
-  *Hidden* songs with *Show again* (no setting, so nothing to put back).
 - **Devices** are `kit::choice_row`s reading how the sink is reached and what it takes; the node name is the
   hint, since the file stores it. Rows wear `DEFAULT`, `UNPLUGGED`, `IN USE`, `TAKES … AS IS` or `CONVERTS`.
 - **DoP is a hardware claim the pane says** (off by default; a DAC not decoding it plays full-scale noise).
