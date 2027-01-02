@@ -316,6 +316,7 @@ impl Client {
         }
 
         let parsed = Url::parse(&url).map_err(|error| Error::Transport(error.to_string()))?;
+        let body = body.or_else(|| declares_its_length(&method).then(Vec::new));
         let mut builder = ureq::http::Request::builder()
             .method(method)
             .uri(url.as_str());
@@ -373,6 +374,10 @@ impl Client {
             body: bytes,
         })
     }
+}
+
+fn declares_its_length(method: &Method) -> bool {
+    matches!(*method, Method::POST | Method::PUT | Method::PATCH)
 }
 
 fn percent(text: &str) -> String {
@@ -596,6 +601,52 @@ mod tests {
         assert!(!error.contains("CryptoProvider"), "{error}");
 
         serving.join().expect("served").expect("a connection");
+    }
+
+    fn head_sent_by(method: Method) -> String {
+        use std::io::{BufRead as _, BufReader, Write as _};
+
+        let server = TcpListener::bind("127.0.0.1:0").expect("a port");
+        let url = format!("http://{}/", server.local_addr().expect("an address"));
+        let client = Client::builder().no_proxy().build().expect("a client");
+
+        let serving = std::thread::spawn(move || {
+            let (stream, _) = server.accept().expect("a connection");
+            let mut reader = BufReader::new(stream);
+            let mut head = String::new();
+
+            while !head.ends_with("\r\n\r\n") {
+                let read = reader.read_line(&mut head).expect("a line of the head");
+
+                assert!(read > 0, "the head was cut short: {head}");
+            }
+
+            reader
+                .get_mut()
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
+                .expect("answered");
+            (head.to_ascii_lowercase(), reader)
+        });
+
+        client.request(method, url).send().expect("an answer");
+
+        let (head, _kept_open) = serving.join().expect("served");
+        head
+    }
+
+    #[test]
+    fn a_post_with_no_body_declares_an_empty_one_rather_than_chunks() {
+        for method in [Method::POST, Method::PUT, Method::PATCH] {
+            let head = head_sent_by(method);
+
+            assert!(head.contains("\r\ncontent-length: 0\r\n"), "{head}");
+            assert!(!head.contains("transfer-encoding"), "{head}");
+        }
+
+        let asked = head_sent_by(Method::GET);
+
+        assert!(!asked.contains("content-length"), "{asked}");
+        assert!(!asked.contains("transfer-encoding"), "{asked}");
     }
 
     fn connections_two_requests_open(client: &Client) -> usize {
