@@ -11,7 +11,7 @@ use resonate_apple_music::{
     AppleClient, AppleMusic, AudioFormat, ClientConfig, Codec, ContentKey, KeySource, Result,
     SampleKind, Session, SessionStore,
 };
-use resonate_providers::{Id, Named, PlaysInPlace, Rating, Shelved};
+use resonate_providers::{Id, Named, PlaysInPlace, Rating, ShelfTitle, Shelved};
 
 fn whole_request(stream: &mut TcpStream) -> String {
     let mut reader = BufReader::new(stream);
@@ -378,4 +378,39 @@ fn an_album_the_home_lists_by_reference_alone_is_asked_for_and_shown_with_its_na
 
     assert_eq!(album.name, "Kept Album");
     assert_eq!(album.id.as_str(), "1440");
+}
+
+#[test]
+fn heavy_rotation_follows_recently_played_where_a_shelf_above_had_nothing_to_show() {
+    let (base, handle) = serving(3, |path, _| {
+        if path.starts_with("/v1/me/recommendations") {
+            r#"{"data":[
+                {"id":"1","type":"personal-recommendation","attributes":{"title":{"stringForDisplay":"Videos"}},"relationships":{"contents":{"data":[{"id":"v1","type":"music-videos","attributes":{"name":"Clip"}}]}}},
+                {"id":"2","type":"personal-recommendation","attributes":{"title":{"stringForDisplay":"Recently Played"},"kind":"recently-played"},"relationships":{"contents":{"data":[{"id":"10","type":"albums","attributes":{"name":"Ten"}}]}}},
+                {"id":"3","type":"personal-recommendation","attributes":{"title":{"stringForDisplay":"Made for You"}},"relationships":{"contents":{"data":[{"id":"20","type":"albums","attributes":{"name":"Twenty"}}]}}}
+            ]}"#
+        } else if path.starts_with("/v1/me/history/heavy-rotation") {
+            r#"{"data":[{"id":"30","type":"albums","attributes":{"name":"Thirty"}}]}"#
+        } else {
+            r#"{"data":[]}"#
+        }
+        .to_owned()
+    });
+    let folder = tempfile::tempdir().expect("a folder");
+
+    let music = a_listener_at(base, &folder);
+    let home = music.home().expect("a home");
+
+    handle.join().expect("served");
+
+    let titles: Vec<&ShelfTitle> = home.iter().map(|shelf| &shelf.title).collect();
+
+    assert_eq!(
+        titles,
+        [
+            &ShelfTitle::Said("Recently Played".to_owned()),
+            &ShelfTitle::HeavyRotation,
+            &ShelfTitle::Said("Made for You".to_owned()),
+        ]
+    );
 }

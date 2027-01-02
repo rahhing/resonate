@@ -893,9 +893,9 @@ impl PlaysInPlace for AppleMusic {
             recommended[at].items = played.clone();
         }
 
-        let mut shelves: Vec<Shelf> = recommended
+        let shelved: Vec<Option<Shelf>> = recommended
             .iter()
-            .filter_map(
+            .map(
                 |Recommended {
                      title,
                      reason,
@@ -907,7 +907,9 @@ impl PlaysInPlace for AppleMusic {
             )
             .collect();
 
-        let mut after_the_played = apples_own.map_or(0, |at| at + 1).min(shelves.len());
+        let mut after_the_played =
+            apples_own.map_or(0, |at| shelved[..=at].iter().flatten().count());
+        let mut shelves: Vec<Shelf> = shelved.into_iter().flatten().collect();
 
         if apples_own.is_none() && !home::is_already_shown(&played, &recommended) {
             if let Some(shelf) = Self::shelf_of(ShelfTitle::RecentlyPlayed, None, &played) {
