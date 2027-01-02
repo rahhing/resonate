@@ -147,7 +147,8 @@ pub enum MixEntry<T> {
 #[derive(Clone, Default)]
 pub struct ExploreSources {
     catalogs: Vec<SongCatalog>,
-    recommender: Option<Recommender>,
+    recommenders: Vec<Recommender>,
+    resonate_mixed_in: bool,
 }
 
 #[derive(Clone)]
@@ -163,25 +164,36 @@ impl ExploreSources {
         catalogs: &[SongCatalog],
         recommenders: &[SongCatalog],
     ) -> Self {
-        let picks = |catalog: &&SongCatalog| catalog.service().picks_as() == Some(chosen);
+        Self::mixed(&[chosen], catalogs, recommenders)
+    }
+
+    pub fn mixed(
+        chosen: &[SuggestionAlgorithm],
+        catalogs: &[SongCatalog],
+        recommenders: &[SongCatalog],
+    ) -> Self {
         let playing: Vec<SongCatalog> = catalogs
             .iter()
             .filter(|catalog| catalog.plays())
             .cloned()
             .collect();
 
-        let own = playing.iter().find(picks);
+        let mut asked = BTreeSet::new();
 
-        let recommender = own
-            .or_else(|| catalogs.iter().chain(recommenders).find(picks))
-            .map(|service| Recommender {
-                algorithm: chosen,
-                service: service.clone(),
-                plays_its_own: own.is_some(),
-            });
+        let recommenders: Vec<Recommender> = chosen
+            .iter()
+            .copied()
+            .filter(|algorithm| asked.insert(*algorithm))
+            .filter_map(|algorithm| {
+                Recommender::for_the(algorithm, &playing, catalogs, recommenders)
+            })
+            .collect();
+
         Self {
             catalogs: playing,
-            recommender,
+            resonate_mixed_in: !recommenders.is_empty()
+                && chosen.contains(&SuggestionAlgorithm::Resonate),
+            recommenders,
         }
     }
 
@@ -194,23 +206,38 @@ impl ExploreSources {
     }
 
     pub fn algorithm(&self) -> SuggestionAlgorithm {
-        self.recommender
-            .as_ref()
+        self.recommenders
+            .first()
             .map_or(SuggestionAlgorithm::Resonate, |recommender| {
                 recommender.algorithm
             })
     }
 
-    pub fn same_sources(&self, other: &Self) -> bool {
-        let same_recommender = match (&self.recommender, &other.recommender) {
-            (Some(one), Some(other)) => {
-                one.algorithm == other.algorithm && one.service.same_service(&other.service)
-            }
+    pub fn algorithms(&self) -> Vec<SuggestionAlgorithm> {
+        let mut algorithms: Vec<SuggestionAlgorithm> = self
+            .recommenders
+            .iter()
+            .map(|recommender| recommender.algorithm)
+            .collect();
 
-            (None, None) => true,
-            _ => false,
-        };
-        same_recommender
+        if algorithms.is_empty() || self.resonate_mixed_in {
+            algorithms.push(SuggestionAlgorithm::Resonate);
+        }
+        algorithms
+    }
+
+    pub fn same_sources(&self, other: &Self) -> bool {
+        let same_recommenders = self.recommenders.len() == other.recommenders.len()
+            && self
+                .recommenders
+                .iter()
+                .zip(&other.recommenders)
+                .all(|(one, other)| {
+                    one.algorithm == other.algorithm && one.service.same_service(&other.service)
+                });
+
+        same_recommenders
+            && self.resonate_mixed_in == other.resonate_mixed_in
             && self.catalogs.len() == other.catalogs.len()
             && self
                 .catalogs
@@ -220,19 +247,84 @@ impl ExploreSources {
     }
 
     pub fn seeds(&self, direct: &[String], kinship: &Kinship, day: i64) -> Vec<String> {
-        if self.recommender.is_none() {
+        if self.recommenders.is_empty() {
             return explore_seeds(direct, kinship, day);
         }
 
-        let mut direct = deduplicated_artists(direct);
+        let mut asked = deduplicated_artists(direct);
 
-        rotate(&mut direct, day);
-        direct.truncate(ARTISTS_AT_MOST);
-        direct
+        rotate(&mut asked, day);
+        asked.truncate(ARTISTS_AT_MOST);
+
+        if !self.resonate_mixed_in {
+            return asked;
+        }
+
+        let kin = explore_seeds(direct, kinship, day);
+        let mut seen = BTreeSet::new();
+
+        interleaved(asked, kin)
+            .into_iter()
+            .filter(|name| artist_key(name).is_some_and(|key| seen.insert(key)))
+            .take(ROTATING_ARTISTS_AT_MOST)
+            .collect()
     }
 }
 
+fn interleaved<T>(one: Vec<T>, other: Vec<T>) -> Vec<T> {
+    let mut one = one.into_iter();
+    let mut other = other.into_iter();
+    let mut woven = Vec::new();
+
+    loop {
+        match (one.next(), other.next()) {
+            (None, None) => return woven,
+            (first, second) => woven.extend(first.into_iter().chain(second)),
+        }
+    }
+}
+
+fn woven_by_artist(one: ByArtist, other: ByArtist) -> ByArtist {
+    let mut woven = one;
+
+    for (key, offers) in other {
+        let held = woven.remove(&key).unwrap_or_default();
+        let mut taken: Vec<ExploreTrack> = Vec::new();
+
+        let songs = interleaved(held, offers)
+            .into_iter()
+            .filter(|offer| {
+                let track = ExploreTrack::of(&offer.song);
+                let fresh = !taken.iter().any(|seen| seen.is_the_song(&track));
+
+                taken.push(track);
+                fresh
+            })
+            .collect();
+
+        woven.insert(key, songs);
+    }
+    woven
+}
+
 impl Recommender {
+    fn for_the(
+        algorithm: SuggestionAlgorithm,
+        playing: &[SongCatalog],
+        catalogs: &[SongCatalog],
+        recommenders: &[SongCatalog],
+    ) -> Option<Self> {
+        let picks = |catalog: &&SongCatalog| catalog.service().picks_as() == Some(algorithm);
+        let own = playing.iter().find(picks);
+
+        own.or_else(|| catalogs.iter().chain(recommenders).find(picks))
+            .map(|service| Self {
+                algorithm,
+                service: service.clone(),
+                plays_its_own: own.is_some(),
+            })
+    }
+
     fn played_on<'a>(&'a self, catalogs: &'a [SongCatalog]) -> &'a [SongCatalog] {
         if self.plays_its_own {
             std::slice::from_ref(&self.service)
@@ -695,7 +787,7 @@ impl ExploreCache {
             by_artist,
             failed,
             recommended,
-        } = recommended.or_else_searched(|| {
+        } = recommended.or_else_searched(sources.resonate_mixed_in, || {
             self.fetch_unique_artists(day, &seeds, sources.catalogs(), refresh, store)
         });
         let songs = seeds
@@ -760,7 +852,7 @@ impl ExploreCache {
             by_artist,
             failed,
             recommended,
-        } = recommended.or_else_searched(|| {
+        } = recommended.or_else_searched(sources.resonate_mixed_in, || {
             let unique = unique_seeds(
                 blueprints.iter().flat_map(ExploreBlueprint::all_seeds),
                 UNIQUE_SEEDS_AT_MOST,
@@ -869,11 +961,30 @@ impl ExploreCache {
         store: Option<&dyn ExploreStore>,
         seeds: impl FnOnce() -> Vec<String>,
     ) -> Picked {
-        let Some(recommender) = &sources.recommender else {
+        if sources.recommenders.is_empty() {
             return Picked::default();
-        };
-        let mut seeds = seeds();
+        }
 
+        let seeds = seeds();
+
+        sources
+            .recommenders
+            .iter()
+            .map(|recommender| {
+                self.recommended_by_one(day, recommender, sources, refresh, store, seeds.clone())
+            })
+            .fold(Picked::default(), Picked::joined)
+    }
+
+    fn recommended_by_one(
+        &self,
+        day: i64,
+        recommender: &Recommender,
+        sources: &ExploreSources,
+        refresh: bool,
+        store: Option<&dyn ExploreStore>,
+        mut seeds: Vec<String>,
+    ) -> Picked {
         seeds.truncate(recommender.seeds_at_most());
 
         let kept = Kept {
@@ -1068,16 +1179,37 @@ impl Picked {
         }
     }
 
-    fn or_else_searched(self, searched: impl FnOnce() -> (ByArtist, usize)) -> Self {
-        if self.recommended {
+    fn joined(self, other: Self) -> Self {
+        Self {
+            by_artist: woven_by_artist(self.by_artist, other.by_artist),
+            failed: self.failed + other.failed,
+            recommended: self.recommended || other.recommended,
+        }
+    }
+
+    fn or_else_searched(
+        self,
+        resonate_mixed_in: bool,
+        searched: impl FnOnce() -> (ByArtist, usize),
+    ) -> Self {
+        if self.recommended && !resonate_mixed_in {
             return self;
         }
 
         let (by_artist, failed) = searched();
+
+        if !self.recommended {
+            return Self {
+                by_artist,
+                failed: self.failed + failed,
+                recommended: false,
+            };
+        }
+
         Self {
-            by_artist,
+            by_artist: woven_by_artist(self.by_artist, by_artist),
             failed: self.failed + failed,
-            recommended: false,
+            recommended: true,
         }
     }
 }

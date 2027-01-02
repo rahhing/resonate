@@ -25,6 +25,14 @@ pub const PUBLIC_HOST: &str = "https://api.music.apple.com";
 pub const BROWSER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
 const MAX_PAGES: usize = 100;
+const RECOMMENDATIONS: &str = "/v1/me/recommendations";
+const LISTEN_NOW_PAGES_AT_MOST: usize = 4;
+const HISTORY_PAGE: u32 = 10;
+const HISTORY_PAGES_AT_MOST: usize = 3;
+const LIBRARY_ALBUMS_BEGIN: &str = "l.";
+const PERSONAL_MIXES_BEGIN: &str = "pl.pm-";
+const LIBRARY_KINDS_BEGIN: &str = "library-";
+const IDS_ASKED_AT_ONCE: usize = 25;
 
 #[derive(Clone, Debug)]
 pub struct ClientConfig {
@@ -394,6 +402,21 @@ impl AppleClient {
     }
 
     pub fn album(&self, id: &str) -> Result<AlbumResource> {
+        if id.starts_with(LIBRARY_ALBUMS_BEGIN) {
+            let mut list: ResourceList<AlbumResource> = self.request(
+                Method::GET,
+                &format!("/v1/me/library/albums/{id}"),
+                &[("include", "tracks".to_string()), ("l", self.language())],
+                true,
+                None,
+            )?;
+
+            return list
+                .data
+                .pop()
+                .ok_or_else(|| Error::NoRendition(id.to_string()));
+        }
+
         let storefront = self.storefront();
         let mut list: ResourceList<AlbumResource> = self.request(
             Method::GET,
@@ -521,7 +544,7 @@ impl AppleClient {
                 ("limit[tracks]", "100".to_string()),
                 ("l", self.language()),
             ],
-            false,
+            id.starts_with(PERSONAL_MIXES_BEGIN),
             None,
         )?;
         list.data
@@ -555,15 +578,92 @@ impl AppleClient {
         Ok(playlist)
     }
 
-    pub fn recommendations(&self) -> Result<serde_json::Value> {
-        self.request(
-            Method::GET,
-            &format!("/v1/me/recommendations?l={}", self.language()),
-            &[],
-            true,
-            None,
+    pub fn listen_now(&self) -> Result<Vec<serde_json::Value>> {
+        let named = [
+            ("name", "listen-now".to_string()),
+            ("with", "friendsMix,library,social".to_string()),
+            ("omit[resource]", "autos".to_string()),
+            ("platform", "web".to_string()),
+            ("l", self.language()),
+        ];
+
+        match self.pages_of(RECOMMENDATIONS, &named, LISTEN_NOW_PAGES_AT_MOST) {
+            Err(Error::Rejected {
+                status: 400 | 404, ..
+            }) => self.pages_of(
+                RECOMMENDATIONS,
+                &[("l", self.language())],
+                LISTEN_NOW_PAGES_AT_MOST,
+            ),
+            read => read,
+        }
+    }
+
+    pub fn recently_played_lists(&self) -> Result<Vec<serde_json::Value>> {
+        self.pages_of(
+            "/v1/me/recent/played",
+            &[("limit", HISTORY_PAGE.to_string()), ("l", self.language())],
+            HISTORY_PAGES_AT_MOST,
         )
-        .map_err(|error| error)
+    }
+
+    pub fn heavy_rotation(&self) -> Result<Vec<serde_json::Value>> {
+        self.pages_of(
+            "/v1/me/history/heavy-rotation",
+            &[("limit", HISTORY_PAGE.to_string()), ("l", self.language())],
+            HISTORY_PAGES_AT_MOST,
+        )
+    }
+
+    pub fn resources_by_ids(&self, kind: &str, ids: &[String]) -> Result<Vec<serde_json::Value>> {
+        let path = match kind.strip_prefix(LIBRARY_KINDS_BEGIN) {
+            Some(within) => format!("/v1/me/library/{within}"),
+            None => format!("/v1/catalog/{}/{kind}", self.storefront()),
+        };
+        let mut found = Vec::new();
+
+        for asked in ids.chunks(IDS_ASKED_AT_ONCE) {
+            let page: serde_json::Value = self.request(
+                Method::GET,
+                &path,
+                &[("ids", asked.join(",")), ("l", self.language())],
+                true,
+                None,
+            )?;
+
+            if let Some(serde_json::Value::Array(items)) = page.get("data") {
+                found.extend(items.iter().cloned());
+            }
+        }
+        Ok(found)
+    }
+
+    fn pages_of(
+        &self,
+        first: &str,
+        query: &[(&str, String)],
+        at_most: usize,
+    ) -> Result<Vec<serde_json::Value>> {
+        let mut pages = Vec::new();
+        let mut seen = HashSet::new();
+        let mut path = first.to_string();
+        let mut asked: &[(&str, String)] = query;
+
+        while seen.insert(path.clone()) && pages.len() < at_most {
+            let page: serde_json::Value = self.request(Method::GET, &path, asked, true, None)?;
+            let next = page
+                .get("next")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned);
+
+            pages.push(page);
+
+            let Some(next) = next else { break };
+
+            path = next;
+            asked = &[];
+        }
+        Ok(pages)
     }
 
     pub fn recently_played(&self, limit: u32) -> Result<serde_json::Value> {

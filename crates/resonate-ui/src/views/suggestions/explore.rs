@@ -91,8 +91,8 @@ pub(crate) fn explore_sources(app: &ResonateApp) -> ExploreSources {
     let providers = app
         .sourcing
         .providers(&app.online, crate::settings::Asking::EveryProvider);
-    ExploreSources::new(
-        app.online.suggestion_algorithm,
+    ExploreSources::mixed(
+        &app.online.suggestions.on(),
         providers.song_catalogs(),
         providers.recommenders(),
     )

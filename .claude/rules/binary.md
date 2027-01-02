@@ -228,6 +228,9 @@ Unix; Windows's interrupts and keys are in `windows.md`.
   - `organise-as` reads as `organise-layout` with `[` `]` as letters (brackets now mark optional parts);
     an unreadable one is `RetiredValue`.
   - `contact` is ignored and dropped on the next edit.
+  - `suggestion-algorithm` (one algorithm) reads as `suggestion-order` of that one with every other turned
+    off (`Became::OneSuggestionAlgorithm`); either new key wins over it, and an unknown one is
+    `RetiredValue`.
 
 ### Keys whose rule is not obvious
 

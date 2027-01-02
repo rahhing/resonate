@@ -4,8 +4,8 @@ use std::{
 };
 
 use resonate_core::{
-    Appearance, Presence, ScrollbarMode, Spectral, SpectrumBands, SpectrumFalls, SpectrumFloor,
-    SpectrumTilt, SuggestionAlgorithm, Switches,
+    Appearance, HomeShelf, Lineup, Presence, ScrollbarMode, Spectral, SpectrumBands, SpectrumFalls,
+    SpectrumFloor, SpectrumTilt, SuggestionAlgorithm, Switches,
 };
 use resonate_engine::{
     Command, EngineConfig, OutputSettings, PreviousRestarts, SkipUnderRepeat, SmartShuffle,
@@ -82,7 +82,8 @@ pub(crate) struct Standing {
     pub(crate) backends: Backends,
     pub(crate) provider_order: ServiceOrder,
     pub(crate) search_order: SearchOrder,
-    pub(crate) suggestion_algorithm: SuggestionAlgorithm,
+    pub(crate) suggestions: Lineup<SuggestionAlgorithm>,
+    pub(crate) home_shelves: Lineup<HomeShelf>,
     pub(crate) convolving: bool,
     pub(crate) speakers_moved: bool,
     pub(crate) keys_rebound: bool,
@@ -133,7 +134,8 @@ impl Standing {
             backends: Backends::default(),
             provider_order: ServiceOrder::default(),
             search_order: SearchOrder::default(),
-            suggestion_algorithm: SuggestionAlgorithm::default(),
+            suggestions: Lineup::default(),
+            home_shelves: Lineup::default(),
             convolving: false,
             speakers_moved: false,
             keys_rebound: false,
@@ -254,7 +256,8 @@ fn differs_but_for_its_switches(group: Group, standing: &Standing) -> bool {
         Group::AppleMusic => standing.apple_music_given,
         Group::Spotify => standing.spotify_given,
         Group::YoutubeMusic => standing.youtube_music_given,
-        Group::Lookups => standing.suggestion_algorithm != SuggestionAlgorithm::default(),
+        Group::PickedBy => !standing.suggestions.is_as_built(),
+        Group::HomeShelves => !standing.home_shelves.is_as_built(),
 
         Group::Colour => {
             standing.appearance.theme != Appearance::DEFAULT.theme
@@ -277,6 +280,8 @@ fn differs_but_for_its_switches(group: Group, standing: &Standing) -> bool {
         Group::Equalising
         | Group::Syncing
         | Group::AfterScan
+        | Group::Lookups
+        | Group::Explore
         | Group::Metered
         | Group::Studies
         | Group::Lyrics

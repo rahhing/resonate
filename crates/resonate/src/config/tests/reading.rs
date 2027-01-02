@@ -1098,20 +1098,65 @@ fn a_file_holding_the_stall_switch_reads_it_as_downloads_allowed_the_other_way_r
 }
 
 #[test]
-fn the_suggestions_are_resonates_own_unless_the_file_names_another_and_an_unknown_one_is_refused() {
+fn the_suggestions_are_resonates_own_unless_the_file_turns_others_on_in_an_order_of_its_own() {
     let unsaid = read("").expect("empty is valid");
-    let tidal = read("suggestion-algorithm = \"tidal\"").expect("a well formed document");
-    let youtube_music =
-        read("suggestion-algorithm = \"youtube-music\"").expect("a well formed document");
+    let mixed = read(
+        "suggestion-order = [\"youtube-music\", \"elsewhere\"]\nsuggestions-off = [\"tidal\"]",
+    )
+    .expect("a well formed document");
+    let mistyped = read("suggestions-off = \"tidal\"");
+
+    assert_eq!(unsaid.suggestions(), Lineup::default());
+    assert_eq!(
+        mixed.suggestions().on(),
+        [
+            SuggestionAlgorithm::YoutubeMusic,
+            SuggestionAlgorithm::Resonate
+        ]
+    );
+    assert!(mistyped.is_err());
+}
+
+#[test]
+fn one_algorithm_a_file_chose_before_several_could_be_mixed_is_read_as_that_one_alone() {
+    let tidal = read("suggestion-algorithm = \"tidal\"").expect("an older file");
+    let resonate = read("suggestion-algorithm = \"resonate\"").expect("an older file");
+    let said_anew = read("suggestion-algorithm = \"tidal\"\nsuggestions-off = []")
+        .expect("a file holding both");
     let unknown = read("suggestion-algorithm = \"elsewhere\"");
 
-    assert_eq!(unsaid.suggestion_algorithm(), SuggestionAlgorithm::Resonate);
-    assert_eq!(tidal.suggestion_algorithm(), SuggestionAlgorithm::Tidal);
+    assert_eq!(tidal.suggestions().on(), [SuggestionAlgorithm::Tidal]);
+    assert_eq!(resonate.suggestions(), Lineup::default());
     assert_eq!(
-        youtube_music.suggestion_algorithm(),
-        SuggestionAlgorithm::YoutubeMusic
+        said_anew.suggestions().on().len(),
+        SuggestionAlgorithm::ALL.len()
     );
     assert!(unknown.is_err());
+}
+
+#[test]
+fn the_shelves_of_home_are_read_in_the_order_given_and_those_turned_off_are_hidden() {
+    let laid =
+        read("home-order = [\"explore\", \"new-releases\"]\nhome-off = [\"listen-together\"]")
+            .expect("a well formed document");
+
+    let shelves = laid.home_shelves();
+
+    assert_eq!(
+        &shelves.order()[..3],
+        [
+            HomeShelf::Explore,
+            HomeShelf::NewReleases,
+            HomeShelf::JumpBackIn
+        ]
+    );
+    assert!(!shelves.is_on(HomeShelf::ListenTogether));
+    assert!(
+        read("")
+            .expect("empty is valid")
+            .home_shelves()
+            .is_as_built()
+    );
 }
 
 #[test]

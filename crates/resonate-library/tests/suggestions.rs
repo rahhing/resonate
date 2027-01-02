@@ -655,6 +655,90 @@ fn a_service_chosen_to_pick_and_play_is_asked_for_songs_like_an_artist_and_no_ot
 }
 
 #[test]
+fn several_algorithms_turned_on_weave_their_picks_together_and_offer_a_song_two_picked_once()
+-> Result<()> {
+    let (_tree, library, _database) = a_library_of_the_orbiters()?;
+    let tidal = Arc::new(ExploreCatalog::recommending(
+        "tidal",
+        SuggestionAlgorithm::Tidal,
+        vec![
+            explore_song("tidal-own", "Close Orbit", "Solar Drift"),
+            explore_song("tidal-shared", "Both Picked", "Solar Drift"),
+        ],
+    ));
+    let youtube = Arc::new(ExploreCatalog::recommending(
+        "ytmusic",
+        SuggestionAlgorithm::YoutubeMusic,
+        vec![
+            explore_song("youtube-own", "Far Orbit", "Solar Drift"),
+            explore_song("youtube-shared", "Both Picked", "Solar Drift"),
+        ],
+    ));
+    let other = Arc::new(ExploreCatalog::with(
+        "other",
+        vec![explore_song("searched", "Searched", "The Orbiters")],
+    ));
+
+    let catalogs = [
+        other.named("other"),
+        tidal.named("tidal"),
+        youtube.named("ytmusic"),
+    ];
+    let both = ExploreSources::mixed(
+        &[
+            SuggestionAlgorithm::Tidal,
+            SuggestionAlgorithm::YoutubeMusic,
+        ],
+        &catalogs,
+        &[],
+    );
+    let with_resonate = ExploreSources::mixed(
+        &[SuggestionAlgorithm::Tidal, SuggestionAlgorithm::Resonate],
+        &catalogs,
+        &[],
+    );
+    let cache = resonate_library::ExploreCache::default();
+
+    let woven = library.explore(None, &both, &cache, false)?;
+    let mut picked = ids(&woven);
+
+    picked.sort_unstable();
+
+    assert_eq!(
+        both.algorithms(),
+        [
+            SuggestionAlgorithm::Tidal,
+            SuggestionAlgorithm::YoutubeMusic
+        ]
+    );
+    assert_eq!(picked.len(), 3);
+    assert!(picked.contains(&"tidal-own"));
+    assert!(picked.contains(&"youtube-own"));
+    assert_eq!(
+        picked.iter().filter(|id| id.ends_with("-shared")).count(),
+        1
+    );
+    assert!(other.searched.lock().is_empty());
+    assert_eq!(tidal.asked_like.lock().len(), 1);
+    assert_eq!(youtube.asked_like.lock().len(), 1);
+
+    let mixed_in = library.explore(None, &with_resonate, &cache, false)?;
+    let mut mixed = ids(&mixed_in);
+
+    mixed.sort_unstable();
+
+    assert_eq!(
+        with_resonate.algorithms(),
+        [SuggestionAlgorithm::Tidal, SuggestionAlgorithm::Resonate]
+    );
+    assert!(!with_resonate.same_sources(&both));
+    assert!(mixed.contains(&"searched"));
+    assert!(mixed.contains(&"tidal-own"));
+    assert!(!mixed.contains(&"youtube-own"));
+    Ok(())
+}
+
+#[test]
 fn songs_picked_by_a_service_that_does_not_play_are_found_on_the_ones_that_do_and_kept()
 -> Result<()> {
     let (_tree, library, database) = a_library_of_the_orbiters()?;

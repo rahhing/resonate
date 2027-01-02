@@ -10,7 +10,7 @@ use std::{
 use clap::ValueEnum as _;
 use resonate_cast::Given;
 use resonate_core::{
-    Accent, AppId, ArtistsDrawn, Balance, ChannelFold, ChannelSwap, HeadYaw, Icon, Pictured,
+    Accent, AppId, ArtistsDrawn, Balance, ChannelFold, ChannelSwap, HeadYaw, Icon, Lined, Pictured,
     Polarity, RemoteTrust, ScrollbarMode, SetupName, Setups, Shown, SidebarWidth, Sorted,
     SpeakerAngle, SpeakerElevation, SpectrumBands, SpectrumFalls, SpectrumFloor, SpectrumTilt,
     Speed, SpeedPitch, SuggestionAlgorithm, Switch, SyncedSongs, TextSize, Theme, Trim, Valued,
@@ -189,11 +189,12 @@ enum Became {
         reads_as: fn(bool) -> bool,
     },
     LayoutWithBracketsAsLetters,
+    OneSuggestionAlgorithm,
 }
 
 pub(super) const REMOVED_CONTACT: &str = "contact";
 
-const RETIRED: [Retired; 2] = [
+const RETIRED: [Retired; 3] = [
     Retired {
         spelt: "stall-downloads-on-metered",
         became: Became::Switch {
@@ -204,6 +205,10 @@ const RETIRED: [Retired; 2] = [
     Retired {
         spelt: "organise-as",
         became: Became::LayoutWithBracketsAsLetters,
+    },
+    Retired {
+        spelt: "suggestion-algorithm",
+        became: Became::OneSuggestionAlgorithm,
     },
 ];
 
@@ -223,6 +228,7 @@ impl Retired {
         match self.became {
             Became::Switch { switch, .. } => switch.key(),
             Became::LayoutWithBracketsAsLetters => ConfigKey::OrganiseAs,
+            Became::OneSuggestionAlgorithm => ConfigKey::SuggestionOrder,
         }
     }
 
@@ -258,6 +264,30 @@ impl Retired {
                     })?;
 
                 config.organise_as = Some(read);
+            }
+
+            Became::OneSuggestionAlgorithm => {
+                if config.suggestion_order.is_some() || config.suggestions_off.is_some() {
+                    return Ok(());
+                }
+
+                let chosen = value
+                    .as_str()
+                    .and_then(SuggestionAlgorithm::parse)
+                    .ok_or_else(|| Error::RetiredValue {
+                        path: path.to_path_buf(),
+                        spelt: self.spelt,
+                    })?;
+
+                if chosen != SuggestionAlgorithm::Resonate {
+                    config.suggestion_order = Some(vec![chosen]);
+                    config.suggestions_off = Some(
+                        SuggestionAlgorithm::ALL
+                            .into_iter()
+                            .filter(|algorithm| *algorithm != chosen)
+                            .collect(),
+                    );
+                }
             }
         }
         Ok(())
@@ -421,9 +451,10 @@ impl Config {
                 config.shuffle_style = Some(at.one_of(value, ShuffleStyle::parse)?);
             }
 
-            Valued::SuggestionAlgorithm => {
-                config.suggestion_algorithm = Some(at.one_of(value, SuggestionAlgorithm::parse)?);
-            }
+            Valued::SuggestionOrder => config.suggestion_order = Some(lined(at, value)?),
+            Valued::SuggestionsOff => config.suggestions_off = Some(lined(at, value)?),
+            Valued::HomeOrder => config.home_order = Some(lined(at, value)?),
+            Valued::HomeOff => config.home_off = Some(lined(at, value)?),
 
             Valued::ShuffleSpreadsArtists => {
                 config.shuffle_spreads_artists = Some(at.boolean(value)?);
@@ -1076,6 +1107,27 @@ fn words_ranked<'a>(at: At<'_>, value: &'a Item) -> Result<Vec<&'a str>> {
         .collect()
 }
 
+fn lined<T: Lined>(at: At<'_>, value: &Item) -> Result<Vec<T>> {
+    let words = words_ranked(at, value)?;
+
+    Ok(words
+        .into_iter()
+        .filter_map(|word| {
+            let named = T::parse(word);
+
+            if named.is_none() {
+                tracing::warn!(
+                    word,
+                    key = at.key.as_str(),
+                    path = %at.path.display(),
+                    "ignoring an entry this build does not know"
+                );
+            }
+            named
+        })
+        .collect())
+}
+
 fn provider_order(at: At<'_>, value: &Item) -> Result<ServiceOrder> {
     let schemes = words_ranked(at, value)?;
 
@@ -1182,7 +1234,7 @@ fn window_size(text: &str) -> Option<(u32, u32)> {
     (width >= 720 && height >= 520 && width <= 8192 && height <= 8192).then_some((width, height))
 }
 
-pub(super) const SETTINGS_CATEGORIES: [&str; 14] = [
+pub(super) const SETTINGS_CATEGORIES: [&str; 15] = [
     "output",
     "processing",
     "equaliser",
@@ -1190,6 +1242,7 @@ pub(super) const SETTINGS_CATEGORIES: [&str; 14] = [
     "library",
     "filters",
     "online",
+    "suggestions",
     "recognition",
     "accounts",
     "sync",

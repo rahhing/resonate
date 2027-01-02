@@ -13,6 +13,7 @@ mod error;
 pub mod fetch;
 pub mod fmp4;
 mod fps;
+mod home;
 mod key_source;
 pub mod link;
 mod login;

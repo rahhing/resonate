@@ -361,16 +361,45 @@ FLAC מחדש: kept משאיר את הצליל ביט אחר ביט, 96k ו-48k 
 .B explore
 בוליאני. הצגת המדף „גילוי” ולשוניות המיקסים. החיפוש דורש את online. ברירת מחדל: true.
 .TP
-.B suggestion-algorithm
-אחד מהערכים
+.B suggestion-order
+מערך. האלגוריתמים שבוחרים את השירים שמציעים „גילוי” וההצעות בבית, לפי הסדר שבו הבחירות שלהם נשזרות
+זו בזו: מתוך
 .BR resonate ,
 .B tidal
-או
+ו-
 .BR youtube-music .
-האלגוריתם שבוחר את השירים שמוצעים בגילוי. השירים מושמעים משירותי המוזיקה המוגדרים, יהיה הבוחר אשר
-יהיה, והבחירה עוברת אל
+אלגוריתם שלא צוין בא אחרי אלה שצוינו, לפי הסדר הזה; מילה שהבנייה הזו אינה מכירה נפסחת. השירים
+מושמעים משירותי המוזיקה המוגדרים, יהיה הבוחר אשר יהיה, והבחירה עוברת אל
 .B resonate
-כשאין בשירות שנבחר הצעות או כשאין ממנו תשובה. ברירת מחדל: resonate.
+כשאין לאף אחד מאלה שמופעלים הצעות או כשאין מהם תשובה. קובץ שמחזיק את suggestion-algorithm הקודם
+נקרא כאלגוריתם הזה בלבד. ברירת מחדל: resonate, tidal, youtube-music.
+.TP
+.B suggestions-off
+מערך. האלגוריתמים של suggestion-order שכבויים: מתוך resonate, tidal ו-youtube-music. ברירת מחדל:
+tidal, youtube-music.
+.TP
+.B home-order
+מערך. המדפים שהבית מציג, לפי סדר הציור: מתוך
+.BR jump-back-in ,
+.BR new-releases ,
+.B services
+(הבית של כל שירות מוזיקה שיש לו כזה),
+.BR for-you ,
+.BR explore ,
+.BR rediscover ,
+.BR listening ,
+.BR eras ,
+.BR genres ,
+.BR artists ,
+.B sound
+ו-
+.BR listen-together .
+מדף שלא צוין בא אחרי אלה שצוינו, לפי הסדר הזה; מילה שהבנייה הזו אינה מכירה נפסחת. ברירת מחדל: כל
+המדפים, לפי הסדר הזה.
+.TP
+.B home-off
+מערך. המדפים של home-order שהבית מסתיר: מתוך jump-back-in, new-releases, services, for-you,
+explore, rediscover, listening, eras, genres, artists, sound ו-listen-together. ברירת מחדל: ריק.
 .TP
 .B hosted-services
 בוליאני. מתן אפשרות ל-hifi-api ול-monochrome ריקים או חסרים ליפול לשירותים המתארחים. ברירת מחדל:
@@ -686,7 +715,7 @@ missing, server, lyrics, inspector, visualiser, analysis או settings. נכתב
 ברירת מחדל: true.
 .TP
 .B last-settings-category
-מחרוזת: output, processing, equaliser, playback, library, filters, online, recognition,
+מחרוזת: output, processing, equaliser, playback, library, filters, online, suggestions, recognition,
 accounts, sync, desktop, appearance, window או about. נכתב על ידי החלון. הכתיבים
 enrichment ו-scrobbling, שבניות קודמות כתבו, עדיין נקראים, כ-library וכ-accounts.
 .TP

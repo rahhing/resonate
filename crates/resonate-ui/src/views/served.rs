@@ -1,4 +1,5 @@
 mod radio;
+mod shelves;
 
 use std::{ops::Range, sync::Arc};
 

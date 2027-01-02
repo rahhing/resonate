@@ -76,8 +76,8 @@ pub use crate::{
         Planned, Portrayed, Pressings, Previewed, RootWaiting, Selection, TellsOfNew, Tone,
     },
     served::{
-        ServedAlbum, ServedArtist, ServedCover, ServedFound, ServedRadio, ServedSong, Serves,
-        Serving,
+        ServedAlbum, ServedArtist, ServedCover, ServedFound, ServedRadio, ServedShelf,
+        ServedShelved, ServedSong, Serves, Serving,
     },
     settings::{
         AppleMusicAnswer, AppleMusicCode, AppleMusicRefusal, Asking, Bindings, CaretBlink,

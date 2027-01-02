@@ -232,6 +232,44 @@ pub struct Radio {
     pub shows: Vec<Mix>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Shelved {
+    Album(Album),
+    Artist(Artist),
+    Song(Song),
+    Mix { mix: Mix, cover: Option<Id> },
+    Station { mix: Mix, cover: Option<Id> },
+    Broadcast { mix: Mix, cover: Option<Id> },
+}
+
+impl Shelved {
+    pub fn named(&self) -> Named {
+        match self {
+            Self::Album(album) => Named::Album(album.id.clone()),
+            Self::Artist(artist) => Named::Artist(artist.id.clone()),
+            Self::Song(song) => Named::Song(song.id.clone()),
+
+            Self::Mix { mix, .. } | Self::Station { mix, .. } | Self::Broadcast { mix, .. } => {
+                Named::Mix(mix.id.clone())
+            }
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ShelfTitle {
+    Said(String),
+    RecentlyPlayed,
+    HeavyRotation,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Shelf {
+    pub title: ShelfTitle,
+    pub reason: Option<String>,
+    pub items: Vec<Shelved>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Found {
     pub artists: Vec<Artist>,
@@ -370,6 +408,14 @@ pub trait PlaysInPlace: Send + Sync {
 
     fn picks_as(&self) -> Option<SuggestionAlgorithm> {
         None
+    }
+
+    fn has_a_home(&self) -> bool {
+        false
+    }
+
+    fn home(&self) -> Result<Vec<Shelf>> {
+        Err(not_offered(self.scheme(), ProviderOp::Browse))
     }
 
     fn recommended(&self, _artist: &str) -> Result<Vec<Song>> {

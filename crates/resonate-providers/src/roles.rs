@@ -185,6 +185,14 @@ impl PlaysInPlace for Roled {
         self.service.picks_as()
     }
 
+    fn has_a_home(&self) -> bool {
+        self.service.has_a_home() && self.roles.stream
+    }
+
+    fn home(&self) -> Result<Vec<crate::Shelf>> {
+        self.service.home()
+    }
+
     fn recommended(&self, artist: &str) -> Result<Vec<Song>> {
         self.service.recommended(artist)
     }
