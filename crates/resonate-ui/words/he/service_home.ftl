@@ -1,0 +1,11 @@
+recently-played = הושמעו לאחרונה
+heavy-rotation = בהשמעה חוזרת
+reading = פונים אל { $service } כדי לקבל המלצות…
+refresh = רענון
+refresh-hint = בקשת המלצות חדשות מ-{ $service }
+try-again = ניסיון נוסף
+try-again-hint = פנייה נוספת אל { $service }
+open-album-hint = פתיחת האלבום
+open-mix-hint = פתיחת הפלייליסט
+open-artist-hint = פתיחת האמן
+play-hint = השמעה עכשיו

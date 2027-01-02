@@ -110,7 +110,7 @@ pub use crate::{
     span::Span,
     speed::{PlaybackSpeed, Speed, SpeedPitch},
     stamp::{QueueStamp, RowStamp},
-    suggesting::SuggestionAlgorithm,
+    suggesting::{HomeShelf, Lined, Lineup, SuggestionAlgorithm},
     synced::SyncedSongs,
     text::{LegacyEncoding, TextEncoding},
     time::{FrameSpan, Frames},

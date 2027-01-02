@@ -3,7 +3,7 @@ use std::{path::PathBuf, sync::Arc};
 use clap::ValueEnum;
 #[cfg(feature = "online")]
 use parking_lot::Mutex;
-use resonate_core::{Switch, Trim};
+use resonate_core::{Lined, Lineup, Switch, Trim};
 use resonate_engine::{
     DitherKind, FilterPhase, NodeName, NoiseShaping, Plays, PreviousRestarts, Quality,
     ReplayGainMode, SkipUnderRepeat,
@@ -364,7 +364,10 @@ fn stored(editing: &mut Editing<'_>, setting: &Setting) -> resonate_ui::Result<(
         }
 
         Setting::ShuffleStyle(style) => Some(style.as_str().into()),
-        Setting::SuggestionAlgorithm(chosen) => Some(chosen.as_str().into()),
+        Setting::SuggestionOrder(order) => lined_unless(order, Lineup::default().order()),
+        Setting::SuggestionsOff(off) => lined_unless(off, &Lineup::default().off()),
+        Setting::HomeOrder(order) => lined_unless(order, Lineup::default().order()),
+        Setting::HomeOff(off) => lined_unless(off, &Lineup::default().off()),
         Setting::RecompressTo(ceiling) => Some(ceiling.as_str().into()),
         Setting::ShuffleSpreadsArtists(spreads) => Some((*spreads).into()),
         Setting::ShuffleSpreadsAlbums(spreads) => Some((*spreads).into()),
@@ -562,6 +565,17 @@ fn forgotten(editing: &mut Editing<'_>, key: ConfigKey) {
 
         _ => editing.clear(key),
     }
+}
+
+fn lined_unless<T: Lined>(entries: &[T], as_built: &[T]) -> Option<Value> {
+    (entries != as_built).then(|| {
+        Value::Array(
+            entries
+                .iter()
+                .map(|entry| entry.as_str())
+                .collect::<Array>(),
+        )
+    })
 }
 
 fn given_or_cleared(given: &str) -> Option<Value> {

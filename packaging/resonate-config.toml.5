@@ -366,16 +366,46 @@ Boolean. Let a lookup recognise a track by its sound when its tags name nothing.
 .B explore
 Boolean. Show the Explore shelf and mix tabs. Searching requires online. Default: true.
 .TP
-.B suggestion-algorithm
-One of
+.B suggestion-order
+Array. The algorithms that pick the songs Explore and the suggestions on Home offer, in the order
+their picks are woven together: any of
 .BR resonate ,
 .B tidal
-or
+and
 .BR youtube-music .
-Whose algorithm picks the songs Explore suggests. The songs play from the music services that are
-set up, whoever picks them, and
+One left out follows those named, in that order; a word this build does not know is ignored. The
+songs play from the music services that are set up, whoever picks them, and
 .B resonate
-picks where the chosen service has nothing or cannot be reached. Default: resonate.
+picks where none of those turned on has anything or can be reached. A file holding the earlier
+suggestion-algorithm is read as that one algorithm alone. Default: resonate, tidal, youtube-music.
+.TP
+.B suggestions-off
+Array. The algorithms of suggestion-order turned off: any of resonate, tidal and youtube-music.
+Default: tidal, youtube-music.
+.TP
+.B home-order
+Array. The shelves Home shows, in the order drawn: any of
+.BR jump-back-in ,
+.BR new-releases ,
+.B services
+(the home each music service that has one shows),
+.BR for-you ,
+.BR explore ,
+.BR rediscover ,
+.BR listening ,
+.BR eras ,
+.BR genres ,
+.BR artists ,
+.B sound
+and
+.BR listen-together .
+One left out follows those named, in that order; a word this build does not know is ignored.
+Default: every shelf, in that order.
+.TP
+.B home-off
+Array. The shelves of home-order Home hides: any of jump-back-in, new-releases, services,
+for-you, explore, rediscover, listening, eras, genres, artists, sound and listen-together.
+Default: empty.
 .TP
 .B hosted-services
 Boolean. Let a blank or absent hifi-api and monochrome fall back to the hosted services. Default:
@@ -693,8 +723,8 @@ Boolean. Open settings on the category last used; off, last-settings-category is
 Default: true.
 .TP
 .B last-settings-category
-String: output, processing, equaliser, playback, library, filters, online, recognition,
-accounts, sync, desktop, appearance, window or about. Written by the window. The spellings
+String: output, processing, equaliser, playback, library, filters, online, suggestions,
+recognition, accounts, sync, desktop, appearance, window or about. Written by the window. The spellings
 enrichment and scrobbling, which earlier builds wrote, still read, as library and accounts.
 .TP
 .B keys

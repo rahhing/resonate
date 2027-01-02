@@ -6,7 +6,7 @@ use std::{
 
 use gpui::{Action, Keystroke, OperatingSystem, TestAppContext};
 use parking_lot::Mutex;
-use resonate_core::{SuggestionAlgorithm, Switch};
+use resonate_core::{HomeShelf, Lineup, SuggestionAlgorithm, Switch};
 use resonate_library::{
     Ceiling, Library, MusicExtensions, SearchOrder, SearchSource, ServiceKind, ServiceOrder,
 };
@@ -233,7 +233,7 @@ fn stored(setting: Setting) -> SettingChange {
 
 #[gpui::test]
 fn each_category_opens_onto_the_controls_it_holds(cx: &mut TestAppContext) {
-    const DRAWN: [(Category, &str); 14] = [
+    const DRAWN: [(Category, &str); 15] = [
         (Category::Output, "follow-the-default"),
         (Category::Processing, "true-peak-track"),
         (Category::Equaliser, "equaliser-track"),
@@ -241,6 +241,7 @@ fn each_category_opens_onto_the_controls_it_holds(cx: &mut TestAppContext) {
         (Category::Library, "choose-vault-folder"),
         (Category::Filters, "music-extension-aac"),
         (Category::Online, "reference-lookups-track"),
+        (Category::Suggestions, "show-explore-track"),
         (Category::Recognition, "studying-tracks-track"),
         (Category::Accounts, "subsonic-server"),
         (Category::Sync, "sync-on-track"),
@@ -668,33 +669,80 @@ fn a_group_moved_off_its_default_offers_to_be_put_back_and_writes_the_default_wh
 }
 
 #[gpui::test]
-fn the_service_whose_algorithm_picks_the_suggestions_is_chosen_beside_explore_and_put_back(
+fn the_algorithms_picking_the_suggestions_are_turned_on_ranked_and_put_back(
     cx: &mut TestAppContext,
 ) {
     let mut pane = Pane::open(cx);
-    let chosen = |pane: &mut Pane| pane.app(|app| app.online.suggestion_algorithm);
+    let lineup = |pane: &mut Pane| pane.app(|app| app.online.suggestions.clone());
 
-    pane.category(Category::Online);
+    pane.category(Category::Suggestions);
 
-    let built = chosen(&mut pane);
-    let written = pane.pressing("suggested-by-1", 1);
-    let taken = chosen(&mut pane);
-    let pressed_again = pane.pressing("suggested-by-1", 0);
-    let reverted = pane.pressing(leaked(format!("revert-{}", Group::Lookups.title())), 1);
+    let built = lineup(&mut pane);
+    let turned_on = pane.pressing("picked-by-tidal-track", 1);
+    let raised = pane.pressing("picked-by-tidal-up", 1);
+    let mixed = lineup(&mut pane);
+    let reverted = pane.pressing(leaked(format!("revert-{}", Group::PickedBy.title())), 2);
 
-    assert_eq!(built, SuggestionAlgorithm::Resonate);
+    assert_eq!(built.on(), [SuggestionAlgorithm::Resonate]);
     assert_eq!(
-        written,
-        [stored(Setting::SuggestionAlgorithm(
-            SuggestionAlgorithm::Tidal
-        ))]
+        turned_on,
+        [stored(Setting::SuggestionsOff(vec![
+            SuggestionAlgorithm::YoutubeMusic
+        ]))]
     );
-    assert_eq!(taken, SuggestionAlgorithm::Tidal);
-    assert!(pressed_again.is_empty());
-    assert!(reverted.contains(&stored(Setting::SuggestionAlgorithm(
-        SuggestionAlgorithm::Resonate
-    ))));
-    assert_eq!(chosen(&mut pane), SuggestionAlgorithm::Resonate);
+    assert_eq!(
+        raised,
+        [stored(Setting::SuggestionOrder(vec![
+            SuggestionAlgorithm::Tidal,
+            SuggestionAlgorithm::Resonate,
+            SuggestionAlgorithm::YoutubeMusic,
+        ]))]
+    );
+    assert_eq!(
+        mixed.on(),
+        [SuggestionAlgorithm::Tidal, SuggestionAlgorithm::Resonate]
+    );
+    assert_eq!(
+        reverted,
+        [
+            SettingChange::Forget(ConfigKey::SuggestionOrder),
+            SettingChange::Forget(ConfigKey::SuggestionsOff),
+        ]
+    );
+    assert_eq!(lineup(&mut pane), Lineup::default());
+}
+
+#[gpui::test]
+fn the_shelves_home_shows_are_hidden_moved_and_put_back(cx: &mut TestAppContext) {
+    let mut pane = Pane::open(cx);
+    let lineup = |pane: &mut Pane| pane.app(|app| app.online.home_shelves.clone());
+
+    pane.category(Category::Suggestions);
+
+    let hidden = pane.pressing("home-shelf-services-track", 1);
+    let lowered = pane.pressing("home-shelf-jump-back-in-down", 1);
+    let worn = lineup(&mut pane);
+    let reverted = pane.pressing(leaked(format!("revert-{}", Group::HomeShelves.title())), 2);
+
+    assert_eq!(
+        hidden,
+        [stored(Setting::HomeOff(vec![HomeShelf::ServiceHomes]))]
+    );
+    assert!(matches!(
+        lowered.as_slice(),
+        [SettingChange::Store(Setting::HomeOrder(order))]
+            if order[..2] == [HomeShelf::NewReleases, HomeShelf::JumpBackIn]
+    ));
+    assert!(!worn.is_on(HomeShelf::ServiceHomes));
+    assert_eq!(worn.place_of(HomeShelf::JumpBackIn), Some(1));
+    assert_eq!(
+        reverted,
+        [
+            SettingChange::Forget(ConfigKey::HomeOrder),
+            SettingChange::Forget(ConfigKey::HomeOff),
+        ]
+    );
+    assert_eq!(lineup(&mut pane), Lineup::default());
 }
 
 #[gpui::test]

@@ -1,0 +1,11 @@
+recently-played = Recently played
+heavy-rotation = Heavy rotation
+reading = Asking { $service } for what it has for you…
+refresh = Refresh
+refresh-hint = Ask { $service } for fresh picks
+try-again = Try again
+try-again-hint = Ask { $service } again
+open-album-hint = Open this album
+open-mix-hint = Open this playlist
+open-artist-hint = Open this artist
+play-hint = Play this now

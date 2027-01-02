@@ -11,7 +11,7 @@ use resonate_apple_music::{
     AppleClient, AppleMusic, AudioFormat, ClientConfig, Codec, ContentKey, KeySource, Result,
     SampleKind, Session, SessionStore,
 };
-use resonate_providers::{Id, Named, PlaysInPlace, Rating};
+use resonate_providers::{Id, Named, PlaysInPlace, Rating, Shelved};
 
 fn whole_request(stream: &mut TcpStream) -> String {
     let mut reader = BufReader::new(stream);
@@ -348,4 +348,34 @@ fn a_radio_nobody_answers_for_is_a_failure_and_half_of_one_is_listed() {
     assert_eq!(listed.stations[0].name, "Own Station");
 
     let _ = (unanswered, half_answered);
+}
+
+#[test]
+fn an_album_the_home_lists_by_reference_alone_is_asked_for_and_shown_with_its_name() {
+    let (base, handle) = serving(4, |path, _| {
+        if path.starts_with("/v1/me/recommendations") {
+            r#"{"data":[{"id":"6-27s5hU6azhJY","type":"personal-recommendation","attributes":{"title":{"stringForDisplay":"Made for You"}},"relationships":{"contents":{"data":[{"id":"l.x45","type":"library-albums","href":"/v1/me/library/albums/l.x45"},{"id":"l.gone","type":"library-albums"}]}}}]}"#
+        } else if path.starts_with("/v1/me/library/albums?ids=l.x45%2Cl.gone") {
+            r#"{"data":[{"id":"l.x45","type":"library-albums","attributes":{"name":"Kept Album","artistName":"Ada","playParams":{"id":"l.x45","kind":"album","isLibrary":true,"catalogId":"1440"}}}]}"#
+        } else {
+            r#"{"data":[]}"#
+        }
+        .to_owned()
+    });
+    let folder = tempfile::tempdir().expect("a folder");
+
+    let music = a_listener_at(base, &folder);
+    let home = music.home().expect("a home");
+
+    handle.join().expect("served");
+
+    let [shelf] = home.as_slice() else {
+        panic!("one shelf, not {home:?}");
+    };
+    let [Shelved::Album(album)] = shelf.items.as_slice() else {
+        panic!("the named album alone, not {:?}", shelf.items);
+    };
+
+    assert_eq!(album.name, "Kept Album");
+    assert_eq!(album.id.as_str(), "1440");
 }

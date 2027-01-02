@@ -15,10 +15,10 @@ use futures_channel::oneshot;
 use gpui::{Pixels, Size, px, size};
 use resonate_core::{
     Accent, AppId, ArtistsDrawn, Balance, ChannelFold, ChannelSwap, ConfigKey, Frames, HeadYaw,
-    Icon, Pictured, PlaylistId, Polarity, Presence, RemoteTrust, ScrollbarMode, Shown, Sidebar,
-    SidebarWidth, SpeakerAngle, SpeakerElevation, Spectral, SpectrumBands, SpectrumFalls,
-    SpectrumFloor, SpectrumTilt, Speed, SpeedPitch, SuggestionAlgorithm, Switch, SyncedSongs,
-    TextSize, Theme, Trim, Volume,
+    HomeShelf, Icon, Lineup, Pictured, PlaylistId, Polarity, Presence, RemoteTrust, ScrollbarMode,
+    Shown, Sidebar, SidebarWidth, SpeakerAngle, SpeakerElevation, Spectral, SpectrumBands,
+    SpectrumFalls, SpectrumFloor, SpectrumTilt, Speed, SpeedPitch, SuggestionAlgorithm, Switch,
+    SyncedSongs, TextSize, Theme, Trim, Volume,
 };
 use resonate_engine::{
     Crossfeed, DitherKind, FilterPhase, Learning, Learnt, NodeName, NoiseShaping, Plays,
@@ -46,6 +46,7 @@ pub enum SettingsCategory {
     Library,
     Filters,
     Online,
+    Suggestions,
     Recognition,
     Accounts,
     Sync,
@@ -56,7 +57,7 @@ pub enum SettingsCategory {
 }
 
 impl SettingsCategory {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::Output,
         Self::Processing,
         Self::Equaliser,
@@ -64,6 +65,7 @@ impl SettingsCategory {
         Self::Library,
         Self::Filters,
         Self::Online,
+        Self::Suggestions,
         Self::Recognition,
         Self::Accounts,
         Self::Sync,
@@ -87,6 +89,7 @@ impl SettingsCategory {
             Self::Library => "library",
             Self::Filters => "filters",
             Self::Online => "online",
+            Self::Suggestions => "suggestions",
             Self::Recognition => "recognition",
             Self::Accounts => "accounts",
             Self::Sync => "sync",
@@ -245,7 +248,10 @@ pub enum Setting {
     SkipUnderRepeat(SkipUnderRepeat),
     PreviousRestarts(PreviousRestarts),
     ShuffleStyle(ShuffleStyle),
-    SuggestionAlgorithm(SuggestionAlgorithm),
+    SuggestionOrder(Vec<SuggestionAlgorithm>),
+    SuggestionsOff(Vec<SuggestionAlgorithm>),
+    HomeOrder(Vec<HomeShelf>),
+    HomeOff(Vec<HomeShelf>),
     ShuffleSpreadsArtists(bool),
     ShuffleSpreadsAlbums(bool),
     ShuffleFreshFirst(bool),
@@ -401,7 +407,10 @@ impl Setting {
             Self::SkipUnderRepeat(_) => ConfigKey::SkipRepeatsQueue,
             Self::PreviousRestarts(_) => ConfigKey::PreviousRestarts,
             Self::ShuffleStyle(_) => ConfigKey::ShuffleStyle,
-            Self::SuggestionAlgorithm(_) => ConfigKey::SuggestionAlgorithm,
+            Self::SuggestionOrder(_) => ConfigKey::SuggestionOrder,
+            Self::SuggestionsOff(_) => ConfigKey::SuggestionsOff,
+            Self::HomeOrder(_) => ConfigKey::HomeOrder,
+            Self::HomeOff(_) => ConfigKey::HomeOff,
             Self::ShuffleSpreadsArtists(_) => ConfigKey::ShuffleSpreadsArtists,
             Self::ShuffleSpreadsAlbums(_) => ConfigKey::ShuffleSpreadsAlbums,
             Self::ShuffleFreshFirst(_) => ConfigKey::ShuffleFreshFirst,
@@ -481,7 +490,8 @@ impl Setting {
 pub struct Online {
     pub enabled: bool,
     pub explore_disabled: bool,
-    pub suggestion_algorithm: SuggestionAlgorithm,
+    pub suggestions: Lineup<SuggestionAlgorithm>,
+    pub home_shelves: Lineup<HomeShelf>,
     pub after_scan: bool,
     pub enrich_on_metered: bool,
     pub musicbrainz_mirror: bool,
@@ -638,7 +648,8 @@ impl fmt::Debug for Online {
         let Self {
             enabled,
             explore_disabled,
-            suggestion_algorithm,
+            suggestions,
+            home_shelves,
             after_scan,
             enrich_on_metered,
             musicbrainz_mirror,
@@ -687,7 +698,8 @@ impl fmt::Debug for Online {
         f.debug_struct(stringify!(Online))
             .field("enabled", enabled)
             .field("explore_disabled", explore_disabled)
-            .field("suggestion_algorithm", suggestion_algorithm)
+            .field("suggestions", suggestions)
+            .field("home_shelves", home_shelves)
             .field("after_scan", after_scan)
             .field("enrich_on_metered", enrich_on_metered)
             .field("musicbrainz_mirror", musicbrainz_mirror)

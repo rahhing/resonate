@@ -15,6 +15,7 @@ impl Category {
             Self::Library => words::settings_find::library(),
             Self::Filters => words::settings_find::filters(),
             Self::Online => words::settings_find::online(),
+            Self::Suggestions => words::settings_find::suggestions(),
             Self::Recognition => words::settings_find::recognition(),
             Self::Accounts => words::settings_find::accounts(),
             Self::Sync => words::settings_find::sync(),
@@ -34,6 +35,7 @@ impl Category {
             Self::Library => words::settings_find::the_folders_a_scan_walks_keeping(),
             Self::Filters => words::settings_find::which_file_extensions_and_track_lengths(),
             Self::Online => words::settings_find::whether_the_player_may_reach_the(),
+            Self::Suggestions => words::settings_find::what_home_shows_and_whose_algorithms_pick(),
             Self::Recognition => words::settings_find::studying_tracks_and_naming_a_song(),
             Self::Accounts => words::settings_find::music_services_sign_ins_server_credentials(),
             Self::Sync => words::settings_find::your_other_devices_kept_in_step(),
@@ -53,6 +55,7 @@ impl Category {
             Self::Library => Icon::Folder,
             Self::Filters => Icon::Search,
             Self::Online => Icon::Globe,
+            Self::Suggestions => Icon::Suggestions,
             Self::Recognition => Icon::Listen,
             Self::Accounts => Icon::Server,
             Self::Sync => Icon::Sync,
@@ -310,6 +313,9 @@ pub(crate) enum Group {
     Metered,
     Lyrics,
     NewReleases,
+    HomeShelves,
+    PickedBy,
+    Explore,
     Studies,
     Recognition,
     Listening,
@@ -353,7 +359,7 @@ pub(crate) enum Group {
 }
 
 impl Group {
-    pub(crate) const ALL: [Self; 93] = [
+    pub(crate) const ALL: [Self; 96] = [
         Self::Device,
         Self::Setups,
         Self::DeviceVolume,
@@ -407,6 +413,9 @@ impl Group {
         Self::Metered,
         Self::Lyrics,
         Self::NewReleases,
+        Self::HomeShelves,
+        Self::PickedBy,
+        Self::Explore,
         Self::Studies,
         Self::Recognition,
         Self::Listening,
@@ -919,8 +928,6 @@ impl Group {
                     words::settings_find::musicbrainz_network_internet_covers_lyrics_lrclib(),
                 keys: &[
                     ConfigKey::Online,
-                    ConfigKey::Explore,
-                    ConfigKey::SuggestionAlgorithm,
                     ConfigKey::MusicbrainzMirror,
                     ConfigKey::MusicbrainzReplicationToken,
                     ConfigKey::OfferMusicbrainzCopy,
@@ -958,6 +965,30 @@ impl Group {
                 hint: words::settings_find::new_releases_hint(),
                 also_called: words::settings_find::new_releases_also_called(),
                 keys: &[ConfigKey::NewReleases, ConfigKey::NewReleasesFavouritesOnly],
+            },
+            Self::HomeShelves => Described {
+                category: Category::Suggestions,
+                page: None,
+                title: words::settings_find::home_shelves(),
+                hint: words::settings_find::home_shelves_hint(),
+                also_called: words::settings_find::home_shelves_also_called(),
+                keys: &[ConfigKey::HomeOrder, ConfigKey::HomeOff],
+            },
+            Self::PickedBy => Described {
+                category: Category::Suggestions,
+                page: None,
+                title: words::settings_find::picked_by(),
+                hint: words::settings_find::picked_by_hint(),
+                also_called: words::settings_find::picked_by_also_called(),
+                keys: &[ConfigKey::SuggestionOrder, ConfigKey::SuggestionsOff],
+            },
+            Self::Explore => Described {
+                category: Category::Suggestions,
+                page: None,
+                title: words::settings_find::explore_suggestions(),
+                hint: words::settings_find::explore_suggestions_hint(),
+                also_called: words::settings_find::explore_suggestions_also_called(),
+                keys: &[ConfigKey::Explore],
             },
             Self::Studies => Described {
                 category: Category::Recognition,

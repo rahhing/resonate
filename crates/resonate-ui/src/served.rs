@@ -1,7 +1,7 @@
 use std::{sync::Arc, time::Duration};
 
 use resonate_core::{MediaLocation, SourceId};
-use resonate_providers::{ArtistNames, ProviderOp, Result, not_offered};
+use resonate_providers::{ArtistNames, ProviderOp, Result, ShelfTitle, not_offered};
 
 use crate::settings::Online;
 
@@ -60,6 +60,23 @@ pub struct ServedRadio {
     pub live: Vec<ServedAlbum>,
     pub stations: Vec<ServedAlbum>,
     pub shows: Vec<ServedAlbum>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ServedShelved {
+    Album(ServedAlbum),
+    Artist(ServedArtist),
+    Song(ServedSong),
+    Mix(ServedAlbum),
+    Station(ServedAlbum),
+    Broadcast(ServedAlbum),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ServedShelf {
+    pub title: ShelfTitle,
+    pub reason: Option<String>,
+    pub items: Vec<ServedShelved>,
 }
 
 pub trait Serves: Send + Sync {
@@ -124,6 +141,14 @@ pub trait Serves: Send + Sync {
 
     fn radio(&self) -> Result<ServedRadio> {
         Ok(ServedRadio::default())
+    }
+
+    fn has_a_home(&self) -> bool {
+        false
+    }
+
+    fn home(&self) -> Result<Vec<ServedShelf>> {
+        Ok(Vec::new())
     }
 
     fn starts_a_station_from(&self, _named: &MediaLocation) -> bool {

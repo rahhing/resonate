@@ -31,6 +31,7 @@ use crate::{
         reorder::{Listed, Shift},
         root::{QueuePress, RootView, listed},
         scrollbar::Scrollbars,
+        settings::suggestions::kinds_shown,
         sorting,
         spoken::{self, Spoken as _},
     },
@@ -253,39 +254,41 @@ impl RootView {
         Some(self.opened_suggestion(&suggestion, &opened.tracks, cx))
     }
 
-    pub(crate) fn suggestion_shelves(&mut self, cx: &mut Context<Self>) -> Vec<Div> {
+    pub(crate) fn suggestion_shelf(
+        &mut self,
+        kind: SuggestionKind,
+        cx: &mut Context<Self>,
+    ) -> Option<Div> {
         let offered = self.suggestions.read(cx).offered();
-        let explore = self.explore_enabled(cx);
-        let shelved = in_shelf_order(&offered);
-        let mut shelves = Vec::new();
+        let kinds = kinds_shown(cx.global::<ResonateApp>());
 
-        for kind in SuggestionKind::ALL {
-            let cards: Vec<AnyElement> = shelved
-                .iter()
-                .enumerate()
-                .filter_map(|(place, index)| Some((place, *index, offered.get(*index)?)))
-                .filter(|(_, _, suggestion)| suggestion.reason.kind() == kind)
-                .map(|(place, index, suggestion)| {
-                    let reached = self.reaches(Shift::Listing(Listed::Offered), place, cx);
-                    self.suggestion_card(index, suggestion, reached, cx)
-                        .into_any_element()
-                })
-                .collect();
-
-            if !cards.is_empty() {
-                shelves.push(home_shelf(kind.name()).child(home_row().children(cards)));
-            }
-
-            if explore && kind == SuggestionKind::ForYou {
-                shelves.extend(self.explore_playlists_shelf(cx));
-            }
-        }
+        let shelved = in_shelf_order(&offered, &kinds);
 
         if offered.is_empty() {
-            shelves.push(div().child(kit::figure(words::suggestions::scan_more())));
+            return (kinds.first() == Some(&kind))
+                .then(|| div().child(kit::figure(words::suggestions::scan_more())));
         }
 
-        shelves
+        let cards: Vec<AnyElement> = shelved
+            .iter()
+            .enumerate()
+            .filter_map(|(place, index)| Some((place, *index, offered.get(*index)?)))
+            .filter(|(_, _, suggestion)| suggestion.reason.kind() == kind)
+            .map(|(place, index, suggestion)| {
+                let reached = self.reaches(Shift::Listing(Listed::Offered), place, cx);
+                self.suggestion_card(index, suggestion, reached, cx)
+                    .into_any_element()
+            })
+            .collect();
+
+        (!cards.is_empty()).then(|| home_shelf(kind.name()).child(home_row().children(cards)))
+    }
+
+    pub(crate) fn explore_shelf(&mut self, cx: &mut Context<Self>) -> Option<Div> {
+        if !self.explore_enabled(cx) {
+            return None;
+        }
+        self.explore_playlists_shelf(cx)
     }
 
     pub(crate) fn new_releases_shelf(&self, cx: &mut Context<Self>) -> Option<Div> {
@@ -423,8 +426,9 @@ impl RootView {
 
     pub(crate) fn offered_in_shelf_order(&self, cx: &App) -> Vec<SavedQuery> {
         let offered = self.suggestions.read(cx).offered();
+        let kinds = kinds_shown(cx.global::<ResonateApp>());
 
-        in_shelf_order(&offered)
+        in_shelf_order(&offered, &kinds)
             .into_iter()
             .filter_map(|index| offered.get(index).map(|held| held.query.clone()))
             .collect()
@@ -857,9 +861,10 @@ impl RootView {
     }
 }
 
-fn in_shelf_order(offered: &[Suggestion]) -> Vec<usize> {
-    SuggestionKind::ALL
-        .into_iter()
+fn in_shelf_order(offered: &[Suggestion], kinds: &[SuggestionKind]) -> Vec<usize> {
+    kinds
+        .iter()
+        .copied()
         .flat_map(|kind| {
             offered
                 .iter()
@@ -1138,7 +1143,7 @@ mod tests {
             offered("Hi-res", Reason::HiRes),
         ];
 
-        let reached: Vec<&str> = in_shelf_order(&offered)
+        let reached: Vec<&str> = in_shelf_order(&offered, &SuggestionKind::ALL)
             .into_iter()
             .map(|index| offered[index].name.as_str())
             .collect();

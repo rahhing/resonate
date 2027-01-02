@@ -27,7 +27,11 @@ use crate::{
     words,
 };
 
-const COVERS_HELD: NonZeroUsize = NonZeroUsize::new(256).expect("a cache holds an entry");
+mod homes;
+
+pub(crate) use homes::{HomeShelf, HomeStanding};
+
+const COVERS_HELD: NonZeroUsize = NonZeroUsize::new(512).expect("a cache holds an entry");
 
 const COVERS_BUDGET: NonZeroUsize =
     NonZeroUsize::new(16 * 1024 * 1024).expect("a byte budget is non-zero");
@@ -351,6 +355,7 @@ pub(crate) struct ServerModel {
     shown: bool,
     owes_a_first_page: bool,
     opened_from_beyond: bool,
+    homes: homes::Homes,
     leaving: Leaving,
 }
 
@@ -377,6 +382,7 @@ impl ServerModel {
             shown: false,
             owes_a_first_page: false,
             opened_from_beyond: false,
+            homes: homes::Homes::default(),
             leaving: Leaving::default(),
         };
 
@@ -592,6 +598,7 @@ impl ServerModel {
             _ => vec![Place::Artists],
         };
         self.opened_from_beyond = false;
+        self.forget_the_home();
         self.forget_the_covers(cx);
         self.read(cx);
     }

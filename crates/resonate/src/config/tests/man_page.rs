@@ -50,7 +50,7 @@ fn the_man_page_gives_every_switch_the_default_the_table_does() {
 
 #[test]
 fn the_man_page_gives_every_spelling_a_setting_takes() {
-    let spelled: [(ConfigKey, Vec<String>); 23] = [
+    let spelled: [(ConfigKey, Vec<String>); 26] = [
         (ConfigKey::Quality, spelled_by::<QualityArg>()),
         (ConfigKey::FilterPhase, spelled_by::<FilterPhaseArg>()),
         (ConfigKey::Dither, spelled_by::<DitherArg>()),
@@ -116,9 +116,27 @@ fn the_man_page_gives_every_spelling_a_setting_takes() {
                 .to_vec(),
         ),
         (
-            ConfigKey::SuggestionAlgorithm,
+            ConfigKey::SuggestionOrder,
             SuggestionAlgorithm::ALL
                 .map(|algorithm| algorithm.as_str().to_owned())
+                .to_vec(),
+        ),
+        (
+            ConfigKey::SuggestionsOff,
+            SuggestionAlgorithm::ALL
+                .map(|algorithm| algorithm.as_str().to_owned())
+                .to_vec(),
+        ),
+        (
+            ConfigKey::HomeOrder,
+            HomeShelf::ALL
+                .map(|shelf| shelf.as_str().to_owned())
+                .to_vec(),
+        ),
+        (
+            ConfigKey::HomeOff,
+            HomeShelf::ALL
+                .map(|shelf| shelf.as_str().to_owned())
                 .to_vec(),
         ),
         (

@@ -448,16 +448,47 @@ rien. Par défaut: false.
 Booléen. Afficher l’étagère Explorer et mélanger les onglets. La recherche nécessite en ligne.
 Par défaut: true.
 .TP
-.B suggestion-algorithm
-L’une des
+.B suggestion-order
+Tableau. Les algorithmes qui choisissent les morceaux que proposent Explorer et les suggestions de
+l’accueil, dans l’ordre où leurs choix sont entremêlés : parmi
 .BR resonate ,
 .B tidal
-ou
+et
 .BR youtube-music .
-L’algorithme qui choisit les morceaux suggérés par Explorer. Les morceaux sont joués depuis les
-services musicaux configurés, quel que soit l’algorithme, et
+Un algorithme omis suit ceux nommés, dans cet ordre ; un mot que cette version ne connaît pas est
+ignoré. Les morceaux sont joués depuis les services musicaux configurés, quel que soit
+l’algorithme, et
 .B resonate
-choisit quand le service retenu n’a rien ou ne répond pas. Par défaut: resonate.
+choisit quand aucun de ceux activés n’a rien ou ne répond. Un fichier qui contient l’ancien
+suggestion-algorithm est lu comme ce seul algorithme. Par défaut: resonate, tidal, youtube-music.
+.TP
+.B suggestions-off
+Tableau. Les algorithmes de suggestion-order désactivés : parmi resonate, tidal et youtube-music.
+Par défaut: tidal, youtube-music.
+.TP
+.B home-order
+Tableau. Les étagères que montre l’accueil, dans l’ordre où elles sont dessinées : parmi
+.BR jump-back-in ,
+.BR new-releases ,
+.B services
+(l’accueil de chaque service musical qui en a un),
+.BR for-you ,
+.BR explore ,
+.BR rediscover ,
+.BR listening ,
+.BR eras ,
+.BR genres ,
+.BR artists ,
+.B sound
+et
+.BR listen-together .
+Une étagère omise suit celles nommées, dans cet ordre ; un mot que cette version ne connaît pas est
+ignoré. Par défaut: toutes les étagères, dans cet ordre.
+.TP
+.B home-off
+Tableau. Les étagères de home-order que l’accueil masque : parmi jump-back-in, new-releases,
+services, for-you, explore, rediscover, listening, eras, genres, artists, sound et
+listen-together. Par défaut: vide.
 .TP
 .B hosted-services
 Booléen. Laissez un hifi-api vide ou absent et monochrome revenir aux services hébergés. Par
@@ -800,7 +831,8 @@ Booléen. Ouvrez les paramètres de la dernière catégorie utilisée; off, la d
 paramètres est supprimée. Par défaut: true.
 .TP
 .B last-settings-category
-Chaîne: sortie, traitement, égaliseur, lecture, bibliothèque, filtres, en ligne, reconnaissance,
+Chaîne: sortie, traitement, égaliseur, lecture, bibliothèque, filtres, en ligne, suggestions,
+reconnaissance,
 comptes, synchronisation, bureau, apparence, fenêtre ou environ. Ecrit par la fenêtre.
 L’orthographe enrichit et scrobble, qui construit précédemment écrit, encore lue, comme
 bibliothèque et comptes.

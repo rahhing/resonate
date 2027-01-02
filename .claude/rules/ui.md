@@ -1018,13 +1018,26 @@ through `views/kit/reading.rs`, following `resonate_words::spoken`.
 
 - **Home is the first row, opened at launch and the fallback pane** (`views/home.rs`), following the phones'
   Home (`ios.md`). It took in the *Suggestions* pane, the party and Services rows. From the top: the lead (what
-  plays or was left off, else the last album), *Jump back in*, *New releases*, suggestion shelves, *Listen
-  together*. An empty library draws only *Start your library*. `suggestions-tab` hides the shelves alone; an
+  plays or was left off, else the last album), then the shelves of `home-order` in its order, each drawn
+  unless turned off (`Lineup::on`, `HomeShelf`): as built *Jump back in*, *New releases*, the services'
+  homes, the suggestion kinds and Explore, *Listen together*. A suggestion kind's shelf is a `HomeShelf` of
+  its own (`kind_shelved_as`), so the kinds shown follow that order too (`kinds_shown`). An empty library
+  draws only *Start your library*. `suggestions-tab` hides the shelves alone; an
   older `suggestions` tab or key reads as Home. Driven tests start on Tracks (`begins_on_the_tracks`).
 - **New releases come before the suggestions** (`library.md`'s *New releases*): not-held cells with want and
   dismiss (`dismiss_new_release`).
 - **Suggestion shelves by kind (`SuggestionKind::ALL`), cards as cover cells**, never boxed cards with buttons:
   marks show on hover over the art. Opening reads the search's first `PREVIEWED_AT_MOST` rows off the thread and
+- **A service's own home stands on Home** (`views/served/shelves.rs`, `ServerModel::ask_for_the_home`,
+  `serving/homes.rs`): after *New releases* and before the suggestions, every shelf of every service that
+  `has_a_home` (Apple Music's Listen Now, `providers.md`), each a sideways strip of cover cells named by the
+  service's words or `words::service_home`, the service named beside it only where several answer. Also
+  beside an empty library's *Start your library*. An album, mix, station or artist opens in the Services pane
+  (`open_beyond_the_search`), a song or broadcast plays; the menu is the served row's. It is read off the
+  thread once drawn, kept `A_HOME_IS_KEPT_FOR` (the shelves standing while read again), a failure asked again
+  after `A_FAILED_HOME_IS_ASKED_AGAIN_AFTER` or by *Try again*, *Refresh* on the first shelf, and forgotten
+  when the services change. **A strip asks covers only near what it shows** (`SCREENFULS_OF_COVERS_ASKED`),
+  since the served covers' cache holds entries, not a home's every cell; a scrolled strip redraws its view.
   grows (`preview_further`). *Save* is `Library::save_query`; a card a playlist already fills greys. *Shuffle*
   starts at a clock-picked row (no random crate).
 - **Mosaics are assembled when drawn** (`views/mosaic.rs`); missing tiles are neutral, never a gradient (the
@@ -1044,8 +1057,9 @@ through `views/kit/reading.rs`, following `resonate_words::spoken`.
 - `ServerModel` keeps each `ExploreOffer`'s metadata and covers, so queue and bar show *Suggested* badges and
   a download (`download_explored`, `LibraryModel::is_explored_queued`), and the queue heading offers
   `mix_suggestions_into_queue`. Turning the setting off hides all of it.
-- **Every surface reads one `explore_sources`** (`views/suggestions/explore.rs`), so a changed algorithm or
-  service role makes each re-read. A song that may not be downloaded (`ExploreOffer::keeps`) draws no Download
+- **Every surface reads one `explore_sources`** (`views/suggestions/explore.rs`), mixing the algorithms the
+  *Picked by* list turns on (`ExploreSources::mixed`), so a changed algorithm, order or service role makes
+  each re-read. A song that may not be downloaded (`ExploreOffer::keeps`) draws no Download
   and *Download all* skips it (`explore_can_download`). Retained artwork is read off the thread before the
   service is asked.
 
@@ -1411,6 +1425,12 @@ Groups and pages with rules of their own:
 - **Music folders** (`Group::Folders`): each root a row, one the primary `music-folder` (a radio). With none,
   Tracks offers to set one.
 - **Filters**: music extensions as checkboxes, minimum length (unknown lengths excluded when positive), and
+- **Suggestions** is its own category (`views/settings/suggestions.rs`): *Explore* (the `explore` switch),
+  *Picked by* (whose algorithms pick, `Group::PickedBy`, `Setting::SuggestionOrder` and
+  `Setting::SuggestionsOff`) and *Home shelves* (`Group::HomeShelves`, `Setting::HomeOrder` and
+  `Setting::HomeOff`). Both lists are drawn as the *Providers* list is: each row a grip, its place, name and
+  what it means, and a switch; a row is dragged or moved by *Move up*/*Move down*, and each group's put-back
+  restores both its keys. With every algorithm off Resonate still picks, and the group says so.
   *Hidden* songs with *Show again* (no setting, so nothing to put back).
 - **Devices** are `kit::choice_row`s reading how the sink is reached and what it takes; the node name is the
   hint, since the file stores it. Rows wear `DEFAULT`, `UNPLUGGED`, `IN USE`, `TAKES … AS IS` or `CONVERTS`.

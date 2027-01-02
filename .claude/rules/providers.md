@@ -441,6 +441,16 @@ lossless HLS through FairPlay Streaming (`am-fps`). Scheme `apple-music`, `onlin
   - A **live channel or show** is one AAC stream (never lossless), key from the web licence server. A
     `LiveReader` stays behind the newest segment and holds some ahead, `OffTheAir` after a silent minute.
     **Neither is ever kept.** A station Apple only links to is not listed.
+- **Its home is Apple Music's own Home** (`PlaysInPlace::home`, `home.rs`): Listen Now
+  (`/v1/me/recommendations` named `listen-now`, the plain list where that is refused) read as one `Shelf` per
+  titled recommendation, a group's inner ones each a shelf and an editor's card the item it opens. Apple's
+  own `recently-played` group keeps its name and place but holds the fuller history list
+  (`/v1/me/recent/played`); Heavy Rotation stands after it. Either is a shelf of its own only where Listen Now
+  has no such group and holds few of its items (`is_already_shown`). A shelf Apple names keeps Apple's words
+  (`ShelfTitle::Said`); the two added are worded by the window. A library album is shelved as its catalog album, a personal mix (`pl.pm-`) is read
+  with the account, a music video or a station Apple only links to is left out. **An item's cover is its
+  artwork template** (`art:`), sized at the side asked and fetched only from `mzstatic.com` over https, so a
+  home of a hundred covers costs no catalog request each.
 - **A refreshed session is written only over the one it was refreshed from** (`SessionStore::refresh`): a provider
   built before a sign-out or another account's sign-in holds the older session and would otherwise put it back.
   Saving, refreshing and clearing take one lock. `signed_session` makes a session without saving it, so a caller
@@ -629,13 +639,19 @@ pass asks the original catalog; the phones put them in their served download off
 kept by its video at the best tier, never from the stream it was played from. A service with download off is
 not offered as a keep.
 
+### A service's home
+
+`has_a_home` and `home` answer the shelves a service's own home page shows, in its order (`Shelf`:
+`ShelfTitle`, a reason, `Shelved` albums, artists, songs, mixes, stations and broadcasts, a mix or station
+carrying the cover its service listed). Only Apple Music has one; `Roled` answers none with streaming off.
+
 ### Songs a service recommends
 
 `picks_as` names the `SuggestionAlgorithm` a service stands for, `recommended(artist)` answers its radio beside
 that artist: TIDAL's artist radio (account or hosted hifi-api, not a custom server) and YouTube Music's radio of
 the first song credited (`library.md`'s *Whose algorithm picks*). **YouTube Music is asked signed out**: a
-cookie-less `YtMusic` is added by `with_recommender` only while it is the chosen algorithm, so it touches no
-account, runs no `yt-dlp` and needs no switch. The phones do the same. A recommender is no `Provider`.
+cookie-less `YtMusic` is added by `with_recommender` only while it is among the algorithms turned on, so it
+touches no account, runs no `yt-dlp` and needs no switch. The phones do the same. A recommender is no `Provider`.
 
 ## The TorBox download client
 

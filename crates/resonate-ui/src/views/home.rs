@@ -3,7 +3,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, Context, Div, FontWeight, Role, SharedString, Stateful, div, prelude::*, px, rgb,
 };
-use resonate_core::{AlbumId, ArtistId};
+use resonate_core::{AlbumId, ArtistId, HomeShelf};
 use resonate_engine::{Command, Placement};
 use resonate_library::Album;
 
@@ -20,6 +20,7 @@ use crate::{
         listing::Pictured,
         root::{Magnified, RootView, framed_cover},
         scrollbar::Scrollbars,
+        settings::suggestions::kind_shelved_as,
         spoken::Spoken as _,
         transport::{Playing, sounds},
     },
@@ -112,9 +113,7 @@ impl RootView {
         }
 
         if self.library.read(cx).tracks_counted() == 0 {
-            return kit::pane()
-                .child(self.library_without_songs(cx))
-                .into_any_element();
+            return self.home_of_the_services_alone(cx);
         }
 
         let pane = self.suggestions.read(cx);
@@ -128,6 +127,35 @@ impl RootView {
             .filter(|album| Some(album.id) != led_by)
             .collect();
         let suggests = cx.global::<ResonateApp>().tabs.suggestions;
+        let lineup = cx.global::<ResonateApp>().online.home_shelves.on();
+
+        let mut laid: Vec<Div> = Vec::new();
+
+        for shelf in lineup {
+            match shelf {
+                HomeShelf::JumpBackIn => {
+                    if !heard.is_empty() {
+                        laid.push(self.jump_back_in(&heard, cx));
+                    }
+                }
+
+                HomeShelf::NewReleases => laid.extend(self.new_releases_shelf(cx)),
+                HomeShelf::ServiceHomes => laid.extend(self.service_home_shelves(cx)),
+                HomeShelf::Explore if suggests => laid.extend(self.explore_shelf(cx)),
+
+                HomeShelf::ListenTogether => {
+                    laid.push(home_shelf(words::home::listen_together()).child(self.party_card(cx)))
+                }
+
+                suggested if suggests => {
+                    if let Some(kind) = kind_shelved_as(suggested) {
+                        laid.extend(self.suggestion_shelf(kind, cx));
+                    }
+                }
+
+                _ => {}
+            }
+        }
 
         let shelves = div()
             .id("home")
@@ -142,14 +170,56 @@ impl RootView {
             .restrict_scroll_to_axis()
             .track_scroll(&scroll)
             .children(lead.map(|lead| self.home_lead(lead, cx)))
-            .when(!heard.is_empty(), |shelves| {
-                shelves.child(self.jump_back_in(&heard, cx))
-            })
-            .children(self.new_releases_shelf(cx))
-            .when(suggests, |shelves| {
-                shelves.children(self.suggestion_shelves(cx))
-            })
-            .child(home_shelf(words::home::listen_together()).child(self.party_card(cx)));
+            .children(laid);
+
+        kit::pane()
+            .child(
+                div()
+                    .relative()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .min_h(px(0.0))
+                    .child(kit::measures_the_grid(self.rooms.grid_width.clone()))
+                    .child(Scrollbars::of(cx).around("home-scrollbar", scroll, shelves)),
+            )
+            .into_any_element()
+    }
+
+    fn home_of_the_services_alone(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let shown = cx
+            .global::<ResonateApp>()
+            .online
+            .home_shelves
+            .is_on(HomeShelf::ServiceHomes);
+        let served = if shown {
+            self.service_home_shelves(cx)
+        } else {
+            Vec::new()
+        };
+
+        if served.is_empty() {
+            return kit::pane()
+                .child(self.library_without_songs(cx))
+                .into_any_element();
+        }
+
+        let scroll = self.suggestions.read(cx).shelves();
+        let shelves = div()
+            .id("home")
+            .debug_selector(|| "home".to_owned())
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w(px(0.0))
+            .gap_8()
+            .p(px(SHELVES_PADDING))
+            .overflow_y_scroll()
+            .restrict_scroll_to_axis()
+            .track_scroll(&scroll)
+            .children(served)
+            .child(div().flex_none().child(self.library_without_songs(cx)));
 
         kit::pane()
             .child(

@@ -25,6 +25,7 @@ mod setups;
 pub(crate) mod spotify;
 mod storage;
 mod subsonic;
+pub(crate) mod suggestions;
 mod switched;
 pub(crate) mod sync;
 mod tending;
@@ -665,6 +666,9 @@ impl RootView {
             Group::Repeating => self.repeating_group(cx),
             Group::PreviousButton => self.previous_group(cx),
             Group::Lookups => self.lookups_group(cx),
+            Group::Explore => self.explore_group(cx),
+            Group::PickedBy => self.picked_by_group(cx),
+            Group::HomeShelves => self.home_shelves_group(cx),
             Group::AfterScan => self.after_scan_group(cx),
             Group::Metered => self.metered_group(cx),
             Group::Studies => self.studies_group(cx),
@@ -809,10 +813,9 @@ impl RootView {
             Group::BoundTo => self.unbind_every_device(cx),
             Group::Balance => self.forget_the_aimed_balance(cx),
 
-            Group::Lookups => {
-                self.clear_replication_token(cx);
-                self.suggest_by(resonate_core::SuggestionAlgorithm::default(), cx);
-            }
+            Group::Lookups => self.clear_replication_token(cx),
+            Group::PickedBy => self.put_the_suggestions_back(cx),
+            Group::HomeShelves => self.put_the_home_back(cx),
 
             Group::FlacRenderers => self.vouch_for_none(cx),
             Group::LearntFormats => self.forget_everything_learnt(cx),
@@ -1086,7 +1089,8 @@ impl RootView {
             backends,
             provider_order,
             search_order,
-            suggestion_algorithm: cx.global::<ResonateApp>().online.suggestion_algorithm,
+            suggestions: cx.global::<ResonateApp>().online.suggestions.clone(),
+            home_shelves: cx.global::<ResonateApp>().online.home_shelves.clone(),
             convolving,
             speakers_moved,
             keys_rebound: !cx.global::<ResonateApp>().keys.is_empty(),

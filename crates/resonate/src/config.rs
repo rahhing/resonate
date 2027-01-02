@@ -7,10 +7,11 @@ use std::{
 
 use resonate_cast::Given;
 use resonate_core::{
-    Accent, AppId, ArtistsDrawn, Balance, ChannelFold, ChannelSwap, HeadYaw, Icon, Pictured,
-    Polarity, Presence, RemoteTrust, ScrollbarMode, Shown, SidebarWidth, SpeakerAngle,
-    SpeakerElevation, Speakers, SpectrumBands, SpectrumFalls, SpectrumFloor, SpectrumTilt, Speed,
-    SpeedPitch, SuggestionAlgorithm, Switch, Switches, SyncedSongs, TextSize, Theme, Trim, Volume,
+    Accent, AppId, ArtistsDrawn, Balance, ChannelFold, ChannelSwap, HeadYaw, HomeShelf, Icon,
+    Lineup, Pictured, Polarity, Presence, RemoteTrust, ScrollbarMode, Shown, SidebarWidth,
+    SpeakerAngle, SpeakerElevation, Speakers, SpectrumBands, SpectrumFalls, SpectrumFloor,
+    SpectrumTilt, Speed, SpeedPitch, SuggestionAlgorithm, Switch, Switches, SyncedSongs, TextSize,
+    Theme, Trim, Volume,
 };
 #[cfg(any(feature = "ui", test))]
 use resonate_core::{Appearance, Following};
@@ -101,7 +102,10 @@ pub struct Config {
     pub skip_repeats_queue: Option<bool>,
     pub previous_restarts: Option<bool>,
     pub shuffle_style: Option<ShuffleStyle>,
-    pub suggestion_algorithm: Option<SuggestionAlgorithm>,
+    pub suggestion_order: Option<Vec<SuggestionAlgorithm>>,
+    pub suggestions_off: Option<Vec<SuggestionAlgorithm>>,
+    pub home_order: Option<Vec<HomeShelf>>,
+    pub home_off: Option<Vec<HomeShelf>>,
     pub shuffle_spreads_artists: Option<bool>,
     pub shuffle_spreads_albums: Option<bool>,
     pub shuffle_fresh_first: Option<bool>,
@@ -262,7 +266,10 @@ impl fmt::Debug for Config {
             skip_repeats_queue,
             previous_restarts,
             shuffle_style,
-            suggestion_algorithm,
+            suggestion_order,
+            suggestions_off,
+            home_order,
+            home_off,
             shuffle_spreads_artists,
             shuffle_spreads_albums,
             shuffle_fresh_first,
@@ -405,7 +412,10 @@ impl fmt::Debug for Config {
             .field("skip_repeats_queue", skip_repeats_queue)
             .field("previous_restarts", previous_restarts)
             .field("shuffle_style", shuffle_style)
-            .field("suggestion_algorithm", suggestion_algorithm)
+            .field("suggestion_order", suggestion_order)
+            .field("suggestions_off", suggestions_off)
+            .field("home_order", home_order)
+            .field("home_off", home_off)
             .field("shuffle_spreads_artists", shuffle_spreads_artists)
             .field("shuffle_spreads_albums", shuffle_spreads_albums)
             .field("shuffle_fresh_first", shuffle_fresh_first)
@@ -638,8 +648,18 @@ impl Config {
     }
 
     #[cfg(any(feature = "online", feature = "ui", test))]
-    pub fn suggestion_algorithm(&self) -> SuggestionAlgorithm {
-        self.suggestion_algorithm.unwrap_or_default()
+    pub fn suggestions(&self) -> Lineup<SuggestionAlgorithm> {
+        Lineup::of(
+            self.suggestion_order.as_deref().unwrap_or_default(),
+            self.suggestions_off.as_deref(),
+        )
+    }
+
+    pub fn home_shelves(&self) -> Lineup<HomeShelf> {
+        Lineup::of(
+            self.home_order.as_deref().unwrap_or_default(),
+            self.home_off.as_deref(),
+        )
     }
 
     pub fn smart_shuffle(&self) -> SmartShuffle {

@@ -257,6 +257,36 @@ impl ServedBy {
         }
     }
 
+    fn shelved(&self, item: resonate_providers::Shelved) -> resonate_ui::ServedShelved {
+        let worn = |mix: Mix, cover: Option<Id>| resonate_ui::ServedAlbum {
+            cover: Self::cover_of(cover),
+            ..self.mix(mix)
+        };
+
+        match item {
+            resonate_providers::Shelved::Album(album) => {
+                resonate_ui::ServedShelved::Album(self.album(album))
+            }
+            resonate_providers::Shelved::Artist(artist) => {
+                resonate_ui::ServedShelved::Artist(self.artist(artist))
+            }
+            resonate_providers::Shelved::Song(song) => {
+                resonate_ui::ServedShelved::Song(self.song(song))
+            }
+            resonate_providers::Shelved::Mix { mix, cover } => {
+                resonate_ui::ServedShelved::Mix(worn(mix, cover))
+            }
+
+            resonate_providers::Shelved::Station { mix, cover } => {
+                resonate_ui::ServedShelved::Station(worn(mix, cover))
+            }
+
+            resonate_providers::Shelved::Broadcast { mix, cover } => {
+                resonate_ui::ServedShelved::Broadcast(worn(mix, cover))
+            }
+        }
+    }
+
     fn mix(&self, mix: Mix) -> resonate_ui::ServedAlbum {
         resonate_ui::ServedAlbum {
             location: self.0.location_of(&Named::Mix(mix.id)),
@@ -455,6 +485,27 @@ impl resonate_ui::Serves for ServedBy {
             stations: named(radio.stations),
             shows: named(radio.shows),
         })
+    }
+
+    fn has_a_home(&self) -> bool {
+        self.0.has_a_home()
+    }
+
+    fn home(&self) -> resonate_providers::Result<Vec<resonate_ui::ServedShelf>> {
+        Ok(self
+            .0
+            .home()?
+            .into_iter()
+            .map(|shelf| resonate_ui::ServedShelf {
+                title: shelf.title,
+                reason: shelf.reason,
+                items: shelf
+                    .items
+                    .into_iter()
+                    .map(|item| self.shelved(item))
+                    .collect(),
+            })
+            .collect())
     }
 
     fn starts_a_station_from(&self, named: &MediaLocation) -> bool {

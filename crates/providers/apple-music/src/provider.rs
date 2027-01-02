@@ -4,15 +4,19 @@ use resonate_core::{MediaLocation, Service, SourceId, titles::Rating};
 use resonate_providers::{
     Album, AlbumSongs, Artist, ArtistAlbums, ArtistNames, Choosing, Delivery, Error as SeamError,
     Extension, Found, Id, Identity, Listed, Mix, MixSongs, Named, Obtained, Opened, Opening,
-    PlaysInPlace, Provider, ProviderOp, Radio as Listings, Result as SeamResult, Song, Streamed,
-    not_offered,
+    PlaysInPlace, Provider, ProviderOp, Radio as Listings, Result as SeamResult, Shelf, ShelfTitle,
+    Shelved, Song, Streamed, not_offered,
 };
+use serde::Deserialize;
+use serde_json::Value;
 
 use crate::{
     AppleClient, AudioFormat, ClientConfig, Error, KeySource, Result, SessionStore,
+    home::{self, Recommended},
     link::AppleLink,
     model::{
-        AlbumResource, ArtistResource, ArtworkUrl, SongResource, StationFormat, StationResource,
+        AlbumResource, ArtistResource, ArtworkUrl, PlaylistResource, SongResource, StationFormat,
+        StationResource,
     },
     radio::{self, Radio},
     stations::{Kind, is_a_station, kind_of},
@@ -25,6 +29,11 @@ const STREAMED_AS: &str = "audio/mp4";
 const SEARCH_AT_MOST: usize = 25;
 const TRACKS_TRIED_AT_MOST: usize = 5;
 const ARTWORK_SIDE: u32 = 600;
+const ARTWORK_SIDE_AT_LEAST: u32 = 300;
+const ARTWORK_SIDE_AT_MOST: u32 = 1200;
+const ARTWORK_BEGINS: &str = "art:";
+const ARTWORK_HOST_ENDS: &str = ".mzstatic.com";
+const SHELVED_AT_MOST: usize = 40;
 
 pub struct AppleMusic {
     source: SourceId,
@@ -153,11 +162,21 @@ impl AppleMusic {
         self.seam(op, error)
     }
 
-    fn cover_url_for(&self, cover: &Id) -> Result<Option<String>> {
+    fn cover_url_for(&self, cover: &Id, side: u32) -> Result<Option<String>> {
         let text = cover.as_str();
         let artwork = |artwork: Option<&ArtworkUrl>| {
             artwork.map(|artwork| artwork.sized(ARTWORK_SIDE, ARTWORK_SIDE))
         };
+
+        if let Some(url) = text.strip_prefix(ARTWORK_BEGINS) {
+            let side = side.clamp(ARTWORK_SIDE_AT_LEAST, ARTWORK_SIDE_AT_MOST);
+            let artwork = ArtworkUrl {
+                url: url.to_owned(),
+                ..ArtworkUrl::default()
+            };
+
+            return Ok(is_apples_artwork(url).then(|| artwork.sized(side, side)));
+        }
 
         if let Some(id) = text.strip_prefix("album:") {
             return Ok(artwork(self.client.album(id)?.attributes.artwork.as_ref()));
@@ -197,6 +216,134 @@ impl AppleMusic {
             return Ok(artwork(song.attributes.artwork.as_ref()));
         }
         Ok(None)
+    }
+
+    fn art_of(artwork: Option<&ArtworkUrl>) -> Option<Id> {
+        let artwork = artwork?;
+
+        is_apples_artwork(&artwork.url)
+            .then(|| Id::new(&format!("{ARTWORK_BEGINS}{}", artwork.url)))
+            .flatten()
+    }
+
+    fn shelved(item: &Value) -> Option<Shelved> {
+        let kind = item.get("type").and_then(Value::as_str)?;
+
+        if home::is_nameless(item) {
+            return None;
+        }
+
+        let catalog_id = item
+            .pointer("/attributes/playParams/catalogId")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+
+        match kind {
+            "albums" | "library-albums" => {
+                let mut resource = AlbumResource::deserialize(item).ok()?;
+
+                let art = Self::art_of(resource.attributes.artwork.as_ref());
+
+                if let Some(catalog_id) = catalog_id {
+                    resource.id = catalog_id;
+                }
+
+                let mut album = Self::album_of(&resource)?;
+
+                album.cover = art.or(album.cover);
+                Some(Shelved::Album(album))
+            }
+
+            "playlists" | "library-playlists" => {
+                let resource = PlaylistResource::deserialize(item).ok()?;
+                let cover = Self::art_of(resource.attributes.artwork.as_ref());
+
+                Some(Shelved::Mix {
+                    mix: Self::mix_of(resource)?,
+                    cover,
+                })
+            }
+
+            "stations" => {
+                let station = StationResource::deserialize(item).ok()?;
+
+                if !station.is_playable() {
+                    return None;
+                }
+
+                let cover = Self::art_of(station.attributes.artwork.as_ref());
+                let mix = Self::station_as_a_mix(&station)?;
+
+                Some(match kind_of(&station) {
+                    Kind::OfSongs => Shelved::Station { mix, cover },
+                    Kind::Live | Kind::Show => Shelved::Broadcast { mix, cover },
+                })
+            }
+
+            "artists" => {
+                let resource = ArtistResource::deserialize(item).ok()?;
+                let mut artist = Self::artist_of(&resource)?;
+
+                artist.cover = Self::art_of(resource.attributes.artwork.as_ref()).or(artist.cover);
+                Some(Shelved::Artist(artist))
+            }
+
+            "songs" | "library-songs" => {
+                let resource = SongResource::deserialize(item).ok()?;
+                let art = Self::art_of(resource.attributes.artwork.as_ref());
+                let mut song = Self::song_of(resource)?;
+
+                song.cover = art.or(song.cover);
+                Some(Shelved::Song(song))
+            }
+
+            _ => None,
+        }
+    }
+
+    fn shelf_of(title: ShelfTitle, reason: Option<String>, items: &[Value]) -> Option<Shelf> {
+        let items: Vec<Shelved> = items
+            .iter()
+            .filter_map(Self::shelved)
+            .take(SHELVED_AT_MOST)
+            .collect();
+
+        (!items.is_empty()).then_some(Shelf {
+            title,
+            reason,
+            items,
+        })
+    }
+
+    fn history(&self, read: Result<Vec<Value>>, said: &str) -> Vec<Value> {
+        match read {
+            Ok(pages) => home::items_on(&pages),
+
+            Err(error) => {
+                tracing::warn!(%error, said, "part of Apple Music's home could not be read");
+                Vec::new()
+            }
+        }
+    }
+
+    fn filled_in(&self, lists: &mut [&mut [Value]]) {
+        let asked = home::nameless_by_kind(lists.iter().map(|list| &**list));
+        let mut found = Vec::new();
+
+        for (kind, ids) in &asked {
+            match self.client.resources_by_ids(kind, ids) {
+                Ok(read) => found.extend(read),
+                Err(error) => {
+                    tracing::warn!(%error, kind, "items on Apple Music's home could not be named");
+                }
+            }
+        }
+
+        let found = home::found_by_reference(found);
+
+        for list in lists.iter_mut() {
+            home::filled_in(list, &found);
+        }
     }
 
     fn song_of(resource: SongResource) -> Option<Song> {
@@ -497,6 +644,17 @@ impl AppleMusic {
     }
 }
 
+fn is_apples_artwork(url: &str) -> bool {
+    url::Url::parse(url).is_ok_and(|parsed| {
+        parsed.scheme() == "https"
+            && parsed.username().is_empty()
+            && parsed.password().is_none()
+            && parsed
+                .host_str()
+                .is_some_and(|host| host.ends_with(ARTWORK_HOST_ENDS))
+    })
+}
+
 fn session_storefront(session: &crate::Session) -> String {
     session
         .storefront
@@ -681,6 +839,90 @@ impl PlaysInPlace for AppleMusic {
         true
     }
 
+    fn has_a_home(&self) -> bool {
+        true
+    }
+
+    fn home(&self) -> SeamResult<Vec<Shelf>> {
+        let op = ProviderOp::Browse;
+
+        self.ready().map_err(|error| self.seam(op, error))?;
+
+        let (listen_now, played, rotation) = std::thread::scope(|scope| {
+            let played = scope.spawn(|| self.client.recently_played_lists());
+            let rotation = scope.spawn(|| self.client.heavy_rotation());
+            let listen_now = self.client.listen_now();
+            (listen_now, played.join(), rotation.join())
+        });
+        let joined =
+            |read: std::thread::Result<Result<Vec<Value>>>| read.unwrap_or_else(|_| Ok(Vec::new()));
+
+        let mut played = self.history(joined(played), "recently played");
+        let mut rotation = self.history(joined(rotation), "heavy rotation");
+
+        let recommended = match listen_now {
+            Ok(pages) => home::recommended_on(&pages),
+
+            Err(error) if played.is_empty() && rotation.is_empty() => {
+                return Err(self.seam(op, error));
+            }
+
+            Err(error) => {
+                tracing::warn!(%error, "Apple Music's Listen Now could not be read");
+                Vec::new()
+            }
+        };
+
+        let mut recommended = recommended;
+
+        let mut lists: Vec<&mut [Value]> = recommended
+            .iter_mut()
+            .map(|shelf| shelf.items.as_mut_slice())
+            .collect();
+
+        lists.push(played.as_mut_slice());
+        lists.push(rotation.as_mut_slice());
+        self.filled_in(&mut lists);
+
+        let apples_own = recommended.iter().position(|shelf| shelf.recently_played);
+
+        if let Some(at) = apples_own
+            && played.len() > recommended[at].items.len()
+        {
+            recommended[at].items = played.clone();
+        }
+
+        let mut shelves: Vec<Shelf> = recommended
+            .iter()
+            .filter_map(
+                |Recommended {
+                     title,
+                     reason,
+                     items,
+                     ..
+                 }| {
+                    Self::shelf_of(ShelfTitle::Said(title.clone()), reason.clone(), items)
+                },
+            )
+            .collect();
+
+        let mut after_the_played = apples_own.map_or(0, |at| at + 1).min(shelves.len());
+
+        if apples_own.is_none() && !home::is_already_shown(&played, &recommended) {
+            if let Some(shelf) = Self::shelf_of(ShelfTitle::RecentlyPlayed, None, &played) {
+                shelves.insert(0, shelf);
+                after_the_played = 1;
+            }
+        }
+
+        if !home::is_already_shown(&rotation, &recommended)
+            && let Some(shelf) = Self::shelf_of(ShelfTitle::HeavyRotation, None, &rotation)
+        {
+            shelves.insert(after_the_played, shelf);
+        }
+        Ok(shelves)
+    }
+
     fn radio(&self) -> SeamResult<Listings> {
         let op = ProviderOp::Browse;
 
@@ -756,12 +998,12 @@ impl PlaysInPlace for AppleMusic {
         Ok(Streamed::onward(reader, Some(STREAMED_AS.to_string())))
     }
 
-    fn cover(&self, cover: &Id, _side: u32) -> SeamResult<Vec<u8>> {
+    fn cover(&self, cover: &Id, side: u32) -> SeamResult<Vec<u8>> {
         self.ready()
             .map_err(|error| self.seam(ProviderOp::Cover, error))?;
 
         let url = self
-            .cover_url_for(cover)
+            .cover_url_for(cover, side)
             .map_err(|error| self.seam(ProviderOp::Cover, error))?
             .ok_or_else(|| not_offered(&self.source, ProviderOp::Cover))?;
         let response = self
@@ -889,5 +1131,98 @@ impl Provider for AppleMusic {
             }
         }
         Ok(Obtained::Nothing)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    const ART: &str = "https://is1-ssl.mzstatic.com/image/thumb/Music/{w}x{h}bb.jpg";
+
+    fn shelved(item: Value) -> Shelved {
+        AppleMusic::shelved(&item).expect("the item is shelved")
+    }
+
+    #[test]
+    fn a_library_album_is_shelved_as_its_catalog_album_wearing_the_artwork_listed() {
+        let album = shelved(json!({
+            "id": "l.abc",
+            "type": "library-albums",
+            "attributes": {
+                "name": "Slow Water",
+                "artistName": "Example Band",
+                "artwork": { "url": ART },
+                "playParams": { "id": "l.abc", "kind": "album", "catalogId": "1440" },
+            }
+        }));
+
+        let Shelved::Album(album) = album else {
+            panic!("an album is shelved as an album");
+        };
+
+        assert_eq!(album.id.as_str(), "1440");
+        assert_eq!(
+            album.cover.as_ref().map(Id::as_str),
+            Some(format!("art:{ART}").as_str())
+        );
+    }
+
+    #[test]
+    fn a_station_of_songs_is_a_station_and_a_live_one_a_broadcast_and_one_unplayable_is_left_out() {
+        let of_songs = shelved(json!({
+            "id": "ra.u-1",
+            "type": "stations",
+            "attributes": { "name": "Your Station", "playParams": { "format": "tracks" } }
+        }));
+        let live = shelved(json!({
+            "id": "ra.978194965",
+            "type": "stations",
+            "attributes": {
+                "name": "Apple Music 1",
+                "isLive": true,
+                "playParams": { "format": "stream", "hasDrm": true }
+            }
+        }));
+        let unplayable = json!({
+            "id": "ra.2",
+            "type": "stations",
+            "attributes": { "name": "Linked", "playParams": { "format": "stream" } }
+        });
+
+        assert!(matches!(of_songs, Shelved::Station { .. }));
+        assert!(matches!(live, Shelved::Broadcast { .. }));
+        assert!(AppleMusic::shelved(&unplayable).is_none());
+    }
+
+    #[test]
+    fn a_personal_mix_is_a_mix_wearing_its_artwork_and_a_music_video_is_left_out() {
+        let mix = shelved(json!({
+            "id": "pl.pm-94",
+            "type": "playlists",
+            "attributes": { "name": "Favourites Mix", "artwork": { "url": ART } }
+        }));
+        let video = json!({ "id": "1", "type": "music-videos", "attributes": { "name": "Clip" } });
+
+        let Shelved::Mix { mix, cover } = mix else {
+            panic!("a playlist is shelved as a mix");
+        };
+
+        assert_eq!(mix.name, "Favourites Mix");
+        assert!(cover.is_some());
+        assert!(AppleMusic::shelved(&video).is_none());
+    }
+
+    #[test]
+    fn only_apples_artwork_host_over_https_is_fetched() {
+        assert!(is_apples_artwork(ART));
+        assert!(!is_apples_artwork("http://is1-ssl.mzstatic.com/a.jpg"));
+        assert!(!is_apples_artwork("https://mzstatic.com.example.org/a.jpg"));
+        assert!(!is_apples_artwork(
+            "https://user@is1-ssl.mzstatic.com/a.jpg"
+        ));
+        assert!(!is_apples_artwork("https://127.0.0.1/a.jpg"));
     }
 }

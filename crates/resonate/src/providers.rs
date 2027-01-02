@@ -388,7 +388,7 @@ fn sourced_over(made: Arc<Made>) -> (resonate_ui::Registering, resonate_ui::Unke
 
 #[cfg(feature = "online")]
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-struct Accounts(Vec<Reachable>, Backends, SuggestionAlgorithm);
+struct Accounts(Vec<Reachable>, Backends, bool);
 
 #[cfg(not(feature = "online"))]
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -406,7 +406,7 @@ struct Typed<'a> {
     hosted_services: bool,
     backends: &'a Backends,
     order: &'a ServiceOrder,
-    suggestions: SuggestionAlgorithm,
+    youtube_music_recommends: bool,
 }
 
 #[cfg(feature = "online")]
@@ -461,7 +461,7 @@ impl Typed<'_> {
                 HostedServices::allowed(self.hosted_services),
             )),
             self.backends.clone(),
-            self.suggestions,
+            self.youtube_music_recommends,
         )
     }
 }
@@ -505,7 +505,9 @@ impl Accounts {
             hosted_services: config.is_on(Switch::HostedServices),
             backends: &config.backends,
             order: &config.provider_order,
-            suggestions: config.suggestion_algorithm(),
+            youtube_music_recommends: config
+                .suggestions()
+                .is_on(SuggestionAlgorithm::YoutubeMusic),
         }
         .accounts()
     }
@@ -518,7 +520,7 @@ impl Accounts {
         Self(
             online.services(),
             online.backends.clone(),
-            online.suggestion_algorithm,
+            online.suggestions.is_on(SuggestionAlgorithm::YoutubeMusic),
         )
     }
 
@@ -850,12 +852,10 @@ impl<Settings: Clone + PartialEq, Made> Kept<Settings, Made> {
 #[cfg(feature = "online")]
 fn registry(inbox: Option<&Path>, accounts: &Accounts, made: &Made) -> Providers {
     let registered = with_inbox(inbox);
-    let beginning = match accounts.2 {
-        SuggestionAlgorithm::YoutubeMusic => {
-            registered.with_recommender(made.signed_out_youtube_music())
-        }
-
-        SuggestionAlgorithm::Resonate | SuggestionAlgorithm::Tidal => registered,
+    let beginning = if accounts.2 {
+        registered.with_recommender(made.signed_out_youtube_music())
+    } else {
+        registered
     };
     accounts.0.iter().fold(beginning, |providers, reachable| {
         let roles = accounts.roles_of(reachable);
@@ -1213,10 +1213,15 @@ mod tests {
 
     #[cfg(feature = "online")]
     #[test]
-    fn youtube_music_picks_signed_out_only_where_it_is_the_algorithm_chosen() {
+    fn youtube_music_picks_signed_out_only_where_it_is_among_the_algorithms_asked() {
         let picking = |algorithm| {
             let config = Config {
-                suggestion_algorithm: Some(algorithm),
+                suggestions_off: Some(
+                    SuggestionAlgorithm::ALL
+                        .into_iter()
+                        .filter(|other| *other != algorithm)
+                        .collect(),
+                ),
                 ..tidal_with(None)
             };
             registered(&config, None)
