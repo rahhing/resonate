@@ -1203,9 +1203,10 @@ copies and spaces artists; `weave_mix` interleaves streamed offers into local mi
   service turned on is away, unset or empty, Resonate picks, so the shelf is never empty. Each algorithm's
   picks are cached apart.
 - **Several algorithms are mixed, not ranked** (`ExploreSources::mixed`, the listener's `Lineup` in its
-  order): each one's picks are woven artist by artist in that order (`woven_by_artist`), a song two picked
-  offered once (`ExploreTrack::is_the_song`), and Resonate's own, where turned on beside a service
-  (`resonate_mixed_in`), joins them as one more voice. `algorithms` names who answered.
+  order): each one's picks are woven a song a turn, artist by artist, in that order (`woven_by_artist`), a
+  song two picked offered once (`ExploreTrack::is_the_song`), and Resonate's own, where turned on beside a
+  service, takes its turn at the place it was ranked (`recommenders_ahead_of_resonate`). `algorithms` names
+  who answered, in that order.
 - `ExploreOffer::keeps` says whether the service may download, so no front end draws a useless Download.
 
 ### Covers found beyond the library

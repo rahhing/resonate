@@ -148,7 +148,7 @@ pub enum MixEntry<T> {
 pub struct ExploreSources {
     catalogs: Vec<SongCatalog>,
     recommenders: Vec<Recommender>,
-    resonate_mixed_in: bool,
+    recommenders_ahead_of_resonate: Option<usize>,
 }
 
 #[derive(Clone)]
@@ -180,20 +180,31 @@ impl ExploreSources {
 
         let mut asked = BTreeSet::new();
 
-        let recommenders: Vec<Recommender> = chosen
+        let chosen: Vec<SuggestionAlgorithm> = chosen
             .iter()
             .copied()
             .filter(|algorithm| asked.insert(*algorithm))
-            .filter_map(|algorithm| {
-                Recommender::for_the(algorithm, &playing, catalogs, recommenders)
-            })
             .collect();
+        let answering = |algorithms: &[SuggestionAlgorithm]| -> Vec<Recommender> {
+            algorithms
+                .iter()
+                .filter_map(|algorithm| {
+                    Recommender::for_the(*algorithm, &playing, catalogs, recommenders)
+                })
+                .collect()
+        };
+
+        let ranked = answering(&chosen);
+        let ahead_of_resonate = chosen
+            .iter()
+            .position(|algorithm| *algorithm == SuggestionAlgorithm::Resonate)
+            .filter(|_| !ranked.is_empty())
+            .map(|place| answering(&chosen[..place]).len());
 
         Self {
             catalogs: playing,
-            resonate_mixed_in: !recommenders.is_empty()
-                && chosen.contains(&SuggestionAlgorithm::Resonate),
-            recommenders,
+            recommenders: ranked,
+            recommenders_ahead_of_resonate: ahead_of_resonate,
         }
     }
 
@@ -206,11 +217,7 @@ impl ExploreSources {
     }
 
     pub fn algorithm(&self) -> SuggestionAlgorithm {
-        self.recommenders
-            .first()
-            .map_or(SuggestionAlgorithm::Resonate, |recommender| {
-                recommender.algorithm
-            })
+        self.algorithms().first().copied().unwrap_or_default()
     }
 
     pub fn algorithms(&self) -> Vec<SuggestionAlgorithm> {
@@ -220,8 +227,10 @@ impl ExploreSources {
             .map(|recommender| recommender.algorithm)
             .collect();
 
-        if algorithms.is_empty() || self.resonate_mixed_in {
+        if algorithms.is_empty() {
             algorithms.push(SuggestionAlgorithm::Resonate);
+        } else if let Some(ahead) = self.recommenders_ahead_of_resonate {
+            algorithms.insert(ahead, SuggestionAlgorithm::Resonate);
         }
         algorithms
     }
@@ -237,7 +246,7 @@ impl ExploreSources {
                 });
 
         same_recommenders
-            && self.resonate_mixed_in == other.resonate_mixed_in
+            && self.recommenders_ahead_of_resonate == other.recommenders_ahead_of_resonate
             && self.catalogs.len() == other.catalogs.len()
             && self
                 .catalogs
@@ -256,14 +265,14 @@ impl ExploreSources {
         rotate(&mut asked, day);
         asked.truncate(ARTISTS_AT_MOST);
 
-        if !self.resonate_mixed_in {
+        if self.recommenders_ahead_of_resonate.is_none() {
             return asked;
         }
 
         let kin = explore_seeds(direct, kinship, day);
         let mut seen = BTreeSet::new();
 
-        interleaved(asked, kin)
+        interleaved(vec![asked, kin])
             .into_iter()
             .filter(|name| artist_key(name).is_some_and(|key| seen.insert(key)))
             .take(ROTATING_ARTISTS_AT_MOST)
@@ -271,40 +280,47 @@ impl ExploreSources {
     }
 }
 
-fn interleaved<T>(one: Vec<T>, other: Vec<T>) -> Vec<T> {
-    let mut one = one.into_iter();
-    let mut other = other.into_iter();
+fn interleaved<T>(voices: Vec<Vec<T>>) -> Vec<T> {
+    let mut voices: Vec<_> = voices.into_iter().map(Vec::into_iter).collect();
     let mut woven = Vec::new();
 
     loop {
-        match (one.next(), other.next()) {
-            (None, None) => return woven,
-            (first, second) => woven.extend(first.into_iter().chain(second)),
+        let before = woven.len();
+
+        woven.extend(voices.iter_mut().filter_map(Iterator::next));
+
+        if woven.len() == before {
+            return woven;
         }
     }
 }
 
-fn woven_by_artist(one: ByArtist, other: ByArtist) -> ByArtist {
-    let mut woven = one;
+fn woven_by_artist(voices: Vec<ByArtist>) -> ByArtist {
+    let mut heard: BTreeMap<String, Vec<Vec<ExploreOffer>>> = BTreeMap::new();
 
-    for (key, offers) in other {
-        let held = woven.remove(&key).unwrap_or_default();
-        let mut taken: Vec<ExploreTrack> = Vec::new();
-
-        let songs = interleaved(held, offers)
-            .into_iter()
-            .filter(|offer| {
-                let track = ExploreTrack::of(&offer.song);
-                let fresh = !taken.iter().any(|seen| seen.is_the_song(&track));
-
-                taken.push(track);
-                fresh
-            })
-            .collect();
-
-        woven.insert(key, songs);
+    for (key, offers) in voices.into_iter().flatten() {
+        heard.entry(key).or_default().push(offers);
     }
-    woven
+
+    heard
+        .into_iter()
+        .map(|(key, offers)| (key, each_song_once(interleaved(offers))))
+        .collect()
+}
+
+fn each_song_once(offers: Vec<ExploreOffer>) -> Vec<ExploreOffer> {
+    let mut taken: Vec<ExploreTrack> = Vec::new();
+
+    offers
+        .into_iter()
+        .filter(|offer| {
+            let track = ExploreTrack::of(&offer.song);
+            let fresh = !taken.iter().any(|seen| seen.is_the_song(&track));
+
+            taken.push(track);
+            fresh
+        })
+        .collect()
 }
 
 impl Recommender {
@@ -787,7 +803,7 @@ impl ExploreCache {
             by_artist,
             failed,
             recommended,
-        } = recommended.or_else_searched(sources.resonate_mixed_in, || {
+        } = Picked::woven(recommended, sources.recommenders_ahead_of_resonate, || {
             self.fetch_unique_artists(day, &seeds, sources.catalogs(), refresh, store)
         });
         let songs = seeds
@@ -852,7 +868,7 @@ impl ExploreCache {
             by_artist,
             failed,
             recommended,
-        } = recommended.or_else_searched(sources.resonate_mixed_in, || {
+        } = Picked::woven(recommended, sources.recommenders_ahead_of_resonate, || {
             let unique = unique_seeds(
                 blueprints.iter().flat_map(ExploreBlueprint::all_seeds),
                 UNIQUE_SEEDS_AT_MOST,
@@ -960,9 +976,9 @@ impl ExploreCache {
         refresh: bool,
         store: Option<&dyn ExploreStore>,
         seeds: impl FnOnce() -> Vec<String>,
-    ) -> Picked {
+    ) -> Vec<Picked> {
         if sources.recommenders.is_empty() {
-            return Picked::default();
+            return Vec::new();
         }
 
         let seeds = seeds();
@@ -973,7 +989,7 @@ impl ExploreCache {
             .map(|recommender| {
                 self.recommended_by_one(day, recommender, sources, refresh, store, seeds.clone())
             })
-            .fold(Picked::default(), Picked::joined)
+            .collect()
     }
 
     fn recommended_by_one(
@@ -1179,37 +1195,31 @@ impl Picked {
         }
     }
 
-    fn joined(self, other: Self) -> Self {
-        Self {
-            by_artist: woven_by_artist(self.by_artist, other.by_artist),
-            failed: self.failed + other.failed,
-            recommended: self.recommended || other.recommended,
-        }
-    }
-
-    fn or_else_searched(
-        self,
-        resonate_mixed_in: bool,
+    fn woven(
+        mut voices: Vec<Self>,
+        ahead_of_resonate: Option<usize>,
         searched: impl FnOnce() -> (ByArtist, usize),
     ) -> Self {
-        if self.recommended && !resonate_mixed_in {
-            return self;
-        }
+        let recommended = voices.iter().any(|voice| voice.recommended);
 
-        let (by_artist, failed) = searched();
+        if !recommended || ahead_of_resonate.is_some() {
+            let (by_artist, failed) = searched();
+            let place = ahead_of_resonate.unwrap_or(voices.len());
 
-        if !self.recommended {
-            return Self {
-                by_artist,
-                failed: self.failed + failed,
-                recommended: false,
-            };
+            voices.insert(
+                place,
+                Self {
+                    by_artist,
+                    failed,
+                    recommended: false,
+                },
+            );
         }
 
         Self {
-            by_artist: woven_by_artist(self.by_artist, by_artist),
-            failed: self.failed + failed,
-            recommended: true,
+            failed: voices.iter().map(|voice| voice.failed).sum(),
+            by_artist: woven_by_artist(voices.into_iter().map(|voice| voice.by_artist).collect()),
+            recommended,
         }
     }
 }

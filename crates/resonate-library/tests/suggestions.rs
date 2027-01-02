@@ -739,6 +739,58 @@ fn several_algorithms_turned_on_weave_their_picks_together_and_offer_a_song_two_
 }
 
 #[test]
+fn the_picks_of_every_algorithm_are_woven_in_the_order_ranked_resonates_own_among_them()
+-> Result<()> {
+    let (_tree, library, _database) = a_library_of_the_orbiters()?;
+    let tidal = Arc::new(ExploreCatalog::recommending(
+        "tidal",
+        SuggestionAlgorithm::Tidal,
+        vec![explore_song("tidal-own", "Close Orbit", "Solar Drift")],
+    ));
+    let youtube = Arc::new(ExploreCatalog::recommending(
+        "ytmusic",
+        SuggestionAlgorithm::YoutubeMusic,
+        vec![explore_song("youtube-own", "Far Orbit", "Lunar Tide")],
+    ));
+    let other = Arc::new(ExploreCatalog::with(
+        "other",
+        vec![explore_song("searched", "Searched", "The Orbiters")],
+    ));
+
+    let catalogs = [
+        other.named("other"),
+        tidal.named("tidal"),
+        youtube.named("ytmusic"),
+    ];
+    let cache = resonate_library::ExploreCache::default();
+    let (resonate, tidal, youtube) = (
+        (SuggestionAlgorithm::Resonate, "searched"),
+        (SuggestionAlgorithm::Tidal, "tidal-own"),
+        (SuggestionAlgorithm::YoutubeMusic, "youtube-own"),
+    );
+
+    for ranked in [
+        [resonate, tidal, youtube],
+        [tidal, resonate, youtube],
+        [youtube, tidal, resonate],
+    ] {
+        let sources =
+            ExploreSources::mixed(&ranked.map(|(algorithm, _)| algorithm), &catalogs, &[]);
+        let found = library.explore(None, &sources, &cache, false)?;
+
+        assert_eq!(sources.algorithms(), ranked.map(|(algorithm, _)| algorithm));
+        assert_eq!(sources.algorithm(), ranked[0].0);
+        assert_eq!(ids(&found), ranked.map(|(_, id)| id));
+    }
+
+    let first = ExploreSources::mixed(&[resonate.0, tidal.0], &catalogs, &[]);
+    let last = ExploreSources::mixed(&[tidal.0, resonate.0], &catalogs, &[]);
+
+    assert!(!first.same_sources(&last));
+    Ok(())
+}
+
+#[test]
 fn songs_picked_by_a_service_that_does_not_play_are_found_on_the_ones_that_do_and_kept()
 -> Result<()> {
     let (_tree, library, database) = a_library_of_the_orbiters()?;
